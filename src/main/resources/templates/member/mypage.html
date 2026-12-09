@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns="http://www.thymeleaf.org">
+
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>OTT덕후 - 마이페이지</title>
-<link rel="stylesheet" th:href="@{/css/common.css}" />
-<link rel="stylesheet" th:href="@{/css/mypage.css}" />
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>OTT덕후 - 마이페이지</title>
+	<link rel="stylesheet" th:href="@{/css/common.css}" />
+	<link rel="stylesheet" th:href="@{/css/mypage.css}" />
 </head>
+
 <body>
 
 	<!--
@@ -23,195 +25,211 @@
 	-->
 	<nav class="category-nav" th:replace="~{fragments/layout :: nav}"></nav>
 
-<!-- 마이페이지 프로필 영역 -->
-<main class="container" style="max-width:900px">
-  <div class="card profile-summary mt-24">
-    <div class="avatar-lg" id="profileImageTrigger">
-      <span class="avatar-plus" id="avatarPlus"
-        th:style="${myInfo.memberProfileImg != null and !#strings.isEmpty(myInfo.memberProfileImg)} ? 'display:none' : ''">+</span>
-      <img id="profilePreview" alt="프로필"
-        th:if="${myInfo.memberProfileImg != null and !#strings.isEmpty(myInfo.memberProfileImg)}"
-        th:src="@{'/upload/' + ${myInfo.memberProfileImg}}" style="display:block" />
-      <img id="profilePreview" alt="프로필"
-        th:unless="${myInfo.memberProfileImg != null and !#strings.isEmpty(myInfo.memberProfileImg)}"
-        style="display:none" />
-    </div>
-    <!-- form 밖에 있지만 form="profileForm"으로 연결해서 "정보 저장" 클릭 시 함께 제출됨 -->
-    <input type="file" id="member_profile_img" name="imgFile" accept="image/*" form="profileForm" style="display:none" />
-    <div class="profile-info">
-      <h2><span th:text="${myInfo.memberName}">김하늘</span> <span class="badge badge-critic" th:text="${myInfo.memberGrade}">평론가</span> <button type="button"
-        class="btn btn-sm" id="rankUpBtn" th:if="${myInfo.memberGrade == '시청자'}">등업신청</button>
-         <button type="button" class="taste-btn" id="tasteBtn" style="margin-left:auto">❤️ 취향 선택</button></h2>
-      <div class="text-muted" style="font-size:13px;margin-bottom:6px">가입일 <span th:text="${#temporals.format(myInfo.memberCreatedAt, 'yyyy-MM-dd')}">2025-03-12</span></div>
-      <div class="flex gap-8" style="flex-wrap:wrap">
-        <div class="point-chip">💰 보유 포인트 <strong th:text="${myInfo.memberPoint} + ' P'">3,420 P</strong></div>
-        <div class="point-chip">⚠️ 누적 경고 <strong th:text="${myInfo.warningCount} + ' / 3회'">0 / 3회</strong></div>
-      </div>
-    </div>
-  </div>
-  <!-- 마이페이지 탭 전환 영역 -->
-  <div class="mypage-tabs" data-tab-panels>
-    <button class="active" data-tab-target="profile">내 정보 수정</button>
-    <button data-tab-target="posts">내 글</button>
-    <button data-tab-target="bookmark">북마크</button>
-    <button data-tab-target="points">포인트 내역</button>
-    <button data-tab-target="shop">포인트 상점</button>
-  </div>
+	<!-- 마이페이지 프로필 영역 -->
+	<main class="container" style="max-width:900px">
+		<div class="card profile-summary mt-24">
+			<div class="avatar-lg" id="profileImageTrigger">
+				<span class="avatar-plus" id="avatarPlus"
+					th:style="${myInfo.memberProfileImg != null and !#strings.isEmpty(myInfo.memberProfileImg)} ? 'display:none' : ''">+</span>
+				<img id="profilePreview" alt="프로필"
+					th:if="${myInfo.memberProfileImg != null and !#strings.isEmpty(myInfo.memberProfileImg)}"
+					th:src="@{'/upload/' + ${myInfo.memberProfileImg}}" style="display:block" />
+				<img id="profilePreview" alt="프로필"
+					th:unless="${myInfo.memberProfileImg != null and !#strings.isEmpty(myInfo.memberProfileImg)}"
+					style="display:none" />
+			</div>
+			<!-- form 밖에 있지만 form="profileForm"으로 연결해서 "정보 저장" 클릭 시 함께 제출됨 -->
+			<input type="file" id="member_profile_img" name="imgFile" accept="image/*" form="profileForm"
+				style="display:none" />
+			<div class="profile-info">
+				<h2><span th:text="${myInfo.memberName}">김하늘</span> <span class="badge badge-critic"
+						th:text="${myInfo.memberGrade}">평론가</span> <button type="button" class="btn btn-sm"
+						id="rankUpBtn" th:if="${myInfo.memberGrade == '시청자'}">등업신청</button>
+					<button type="button" class="taste-btn" id="tasteBtn" style="margin-left:auto">❤️ 취향 선택</button>
+				</h2>
+				<div class="text-muted" style="font-size:13px;margin-bottom:6px">가입일 <span
+						th:text="${#temporals.format(myInfo.memberCreatedAt, 'yyyy-MM-dd')}">2025-03-12</span></div>
+				<div class="flex gap-8" style="flex-wrap:wrap">
+					<div class="point-chip">💰 보유 포인트 <strong th:text="${myInfo.memberPoint} + ' P'">3,420 P</strong>
+					</div>
+					<div class="point-chip">⚠️ 누적 경고 <strong th:text="${myInfo.warningCount} + ' / 3회'">0 / 3회</strong>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!-- 마이페이지 탭 전환 영역 -->
+		<div class="mypage-tabs" data-tab-panels>
+			<button class="active" data-tab-target="profile">내 정보 수정</button>
+			<button data-tab-target="posts">내 글</button>
+			<button data-tab-target="bookmark">북마크</button>
+			<button data-tab-target="points">포인트 내역</button>
+			<button data-tab-target="shop">포인트 상점</button>
+		</div>
 
-  <!-- 내 정보 수정 -->
-  <div data-tab-panel="profile" class="mt-24">
-    <form id="profileForm" th:action="@{/mypage}" method="post" enctype="multipart/form-data">
-    <!-- 현재 비밀번호가 틀렸을 때만 컨트롤러가 채워서 다시 이 화면으로 돌려보내는 에러 메시지 -->
-    <div th:if="${profileError}" th:text="${profileError}" style="color:var(--danger);font-size:13px;margin-bottom:12px">현재 비밀번호가 일치하지 않습니다.</div>
-    <!-- 저장 성공 후 redirect:/mypage로 넘어왔을 때 1회성으로만 보이는 flash 메시지(새로고침하면 사라짐) -->
-    <div th:if="${profileSuccess}" th:text="${profileSuccess}" style="color:var(--success);font-size:13px;margin-bottom:12px">회원정보가 변경되었습니다.</div>
-    <div class="form-row">
-      <label>이름</label>
-      <input type="text" id="member_name" name="memberName" th:value="${myInfo.memberName}" />
-    </div>
-    <div class="form-row">
-      <label>이메일</label>
-      <input type="email" id="member_email" name="memberEmail" th:value="${myInfo.memberEmail}" />
-    </div>
-    <div class="form-row">
-      <label>전화번호</label>
-      <input type="tel" id="member_phone" name="memberPhone" th:value="${myInfo.memberPhone}" />
-    </div>
-    <div class="form-row">
-      <label>현재 비밀번호</label>
-      <input type="password" id="currentPassword" name="currentPassword" placeholder="현재 비밀번호 입력" />
-    </div>
-    <div class="form-row">
-      <label>새 비밀번호</label>
-      <input type="password" id="member_pwd" name="memberPwd" placeholder="새 비밀번호 입력" />
-    </div>
-    <div class="form-row">
-      <label>새 비밀번호 확인</label>
-      <input type="password" id="confirmNewPassword" placeholder="새 비밀번호 재입력" />
-      <div id="passwordMatchMessage" style="font-size:12px;margin-top:6px;font-weight:500"></div>
-    </div>
-        <button type="button" class="btn btn-primary" id="saveProfileBtn">정보 저장</button>
-    </form>
-      <a href="#" class="withdraw-link" id="withdrawBtn">탈퇴신청</a>
-  </div>
+		<!-- 내 정보 수정 -->
+		<div data-tab-panel="profile" class="mt-24">
+			<form id="profileForm" th:action="@{/mypage}" method="post" enctype="multipart/form-data">
+				<!-- 현재 비밀번호가 틀렸을 때만 컨트롤러가 채워서 다시 이 화면으로 돌려보내는 에러 메시지 -->
+				<div th:if="${profileError}" th:text="${profileError}"
+					style="color:var(--danger);font-size:13px;margin-bottom:12px">현재 비밀번호가 일치하지 않습니다.</div>
+				<!-- 저장 성공 후 redirect:/mypage로 넘어왔을 때 1회성으로만 보이는 flash 메시지(새로고침하면 사라짐) -->
+				<div th:if="${profileSuccess}" th:text="${profileSuccess}"
+					style="color:var(--success);font-size:13px;margin-bottom:12px">회원정보가 변경되었습니다.</div>
+				<div class="form-row">
+					<label>이름</label>
+					<input type="text" id="member_name" name="memberName" th:value="${myInfo.memberName}" />
+				</div>
+				<div class="form-row">
+					<label>이메일</label>
+					<input type="email" id="member_email" name="memberEmail" th:value="${myInfo.memberEmail}" />
+				</div>
+				<div class="form-row">
+					<label>전화번호</label>
+					<input type="tel" id="member_phone" name="memberPhone" th:value="${myInfo.memberPhone}" />
+				</div>
+				<div class="form-row">
+					<label>현재 비밀번호</label>
+					<input type="password" id="currentPassword" name="currentPassword" placeholder="현재 비밀번호 입력" />
+				</div>
+				<!--<div class="form-row">
+			      <label>새 비밀번호</label>
+			      <input type="password" id="member_pwd" name="memberPwd" placeholder="새 비밀번호 입력" />
+			    </div>-->
+				<div class="form-row">
+					<label>새 비밀번호</label>
+					<input type="password" id="member_pwd" name="memberPwd"
+						placeholder="새 비밀번호 입력 (8자 이상)" />
+				</div>
+				<!--<div class="form-row">
+			      <label>새 비밀번호 확인</label>
+			      <input type="password" id="confirmNewPassword" placeholder="새 비밀번호 재입력" />
+			      <div id="passwordMatchMessage" style="font-size:12px;margin-top:6px;font-weight:500"></div>
+			    </div>-->
+				<div class="form-row">
+					<label>새 비밀번호 확인</label>
+					<input type="password" id="confirmNewPassword" name="passwordConfirm" placeholder="새 비밀번호 재입력" />
 
-<div data-tab-panel="posts" class="mt-24" style="display:none">
-    <!-- 내 글 목록/페이지네이션은 정적 목업 대신 mypage.js가 /mypage/reviews를 fetch해서 채움(5개씩 페이징) -->
-    <div class="post-row-list" id="myPostsList"></div>
-    <div class="pagination" id="myPostsPagination"></div>
-  </div>
+					<div id="passwordMatchMessage" style="font-size:12px;margin-top:6px;font-weight:500"></div>
+				</div>
+				<button type="button" class="btn btn-primary" id="saveProfileBtn">정보 저장</button>
+			</form>
+			<a href="#" class="withdraw-link" id="withdrawBtn">탈퇴신청</a>
+		</div>
 
-  <!-- 북마크 -->
-  <div data-tab-panel="bookmark" class="mt-24" style="display:none">
-    <!-- 북마크 목록/페이지네이션은 정적 목업 대신 mypage.js가 /mypage/bookmarks를 fetch해서 채움(5개씩 페이징) -->
-    <div class="post-row-list" id="myBookmarksList"></div>
-    <div class="pagination" id="myBookmarksPagination"></div>
-  </div>
+		<div data-tab-panel="posts" class="mt-24" style="display:none">
+			<!-- 내 글 목록/페이지네이션은 정적 목업 대신 mypage.js가 /mypage/reviews를 fetch해서 채움(5개씩 페이징) -->
+			<div class="post-row-list" id="myPostsList"></div>
+			<div class="pagination" id="myPostsPagination"></div>
+		</div>
 
-  <!-- 포인트 내역 -->
-  <div data-tab-panel="points" class="mt-24" style="display:none">
-    <table class="table">
-      <thead>
-        <tr><th>일자</th><th>내역</th><th>포인트</th><th>잔액</th></tr>
-      </thead>
-      <!-- 내역/페이지네이션은 정적 목업 대신 mypage.js가 /mypage/points를 fetch해서 채움(10개씩 페이징) -->
-      <tbody id="myPointsBody"></tbody>
-    </table>
-    <div class="pagination" id="myPointsPagination"></div>
-  </div>
+		<!-- 북마크 -->
+		<div data-tab-panel="bookmark" class="mt-24" style="display:none">
+			<!-- 북마크 목록/페이지네이션은 정적 목업 대신 mypage.js가 /mypage/bookmarks를 fetch해서 채움(5개씩 페이징) -->
+			<div class="post-row-list" id="myBookmarksList"></div>
+			<div class="pagination" id="myBookmarksPagination"></div>
+		</div>
 
-  <!-- 포인트 상점 -->
-  <div data-tab-panel="shop" class="mt-24" style="display:none">
-    <div class="shop-grid">
-      <div class="card shop-card">
-        <div class="label text-muted" style="font-size:13px">게시글 하이라이트 이용권 (7일)</div>
-        <div class="price">1000 P</div>
-        <p class="text-muted" style="font-size:12px;margin:0 0 16px">
-          내 게시글을 목록 상단에 7일간 강조 노출합니다.</p>
-        <button id="highlightBuyBtn" class="btn btn-primary btn-block">구매</button>
-      </div>
-      <div class="card shop-card">
-        <div class="label text-muted" style="font-size:13px">경고 1회 차감권</div>
-        <div class="price">10,000 P</div>
-        <p class="text-muted" style="font-size:12px;margin:0 0 16px">누적된 경고 1회를 즉시 차감합니다.</p>
-        <button id="warningRevokeBtn" class="btn btn-primary btn-block">구매</button>
-      </div>
-    </div>
-  </div>
+		<!-- 포인트 내역 -->
+		<div data-tab-panel="points" class="mt-24" style="display:none">
+			<table class="table">
+				<thead>
+					<tr>
+						<th>일자</th>
+						<th>내역</th>
+						<th>포인트</th>
+						<th>잔액</th>
+					</tr>
+				</thead>
+				<!-- 내역/페이지네이션은 정적 목업 대신 mypage.js가 /mypage/points를 fetch해서 채움(10개씩 페이징) -->
+				<tbody id="myPointsBody"></tbody>
+			</table>
+			<div class="pagination" id="myPointsPagination"></div>
+		</div>
+
+		<!-- 포인트 상점 -->
+		<div data-tab-panel="shop" class="mt-24" style="display:none">
+			<div class="shop-grid">
+				<div class="card shop-card">
+					<div class="label text-muted" style="font-size:13px">게시글 하이라이트 이용권 (7일)</div>
+					<div class="price">1000 P</div>
+					<p class="text-muted" style="font-size:12px;margin:0 0 16px">
+						내 게시글을 목록 상단에 7일간 강조 노출합니다.</p>
+					<button id="highlightBuyBtn" class="btn btn-primary btn-block">구매</button>
+				</div>
+				<div class="card shop-card">
+					<div class="label text-muted" style="font-size:13px">경고 1회 차감권</div>
+					<div class="price">10,000 P</div>
+					<p class="text-muted" style="font-size:12px;margin:0 0 16px">누적된 경고 1회를 즉시 차감합니다.</p>
+					<button id="warningRevokeBtn" class="btn btn-primary btn-block">구매</button>
+				</div>
+			</div>
+		</div>
 
 
-</main>
+	</main>
 	<!-- 공통 푸터 -->
 	<footer class="site-footer main-footer" th:replace="~{fragments/layout :: footer}"></footer>
 
-    <!--
+	<!--
       ================================
       마이페이지 : 관심 장르 선택
       ================================
       -->
-    <div class="genre-modal-backdrop" id="genreModalBackdrop">
-      <div class="genre-modal-card">
-        <div class="auth-logo">
-          <img th:src="@{/img/logo.svg}" alt="OTT덕후" />
-        </div>
-        <h2 class="genre-title">카테고리 선택</h2>
-        <p class="genre-sub">관심 있는 장르를 선택해주세요 (최대 3개)</p>
-        <div class="genre-grid" id="genreGrid">
-          <!-- myGenreCategoryIds(컨트롤러가 내려준 기존 선택 목록)에 들어있는 장르면 처음부터 selected로 렌더링 -->
-          <button type="button" class="genre-chip"
-                  th:each="genre : ${genres}"
-                  th:classappend="${myGenreCategoryIds.contains(genre.genreCategoryId)} ? 'selected'"
-                  th:attr="data-genre-id=${genre.genreCategoryId}">
-            <span th:text="${genre.genreCategoryName}"></span> <span class="chip-check">✓</span>
-          </button>
-        </div>
-        <button
-          type="button"
-          class="btn btn-primary btn-block"
-          id="genreDoneBtn"
-        >
-          완료
-        </button>
-        <button type="button" class="genre-skip" id="genreSkipBtn">
-          취소
-        </button>
-      </div>
-    </div>
+	<div class="genre-modal-backdrop" id="genreModalBackdrop">
+		<div class="genre-modal-card">
+			<div class="auth-logo">
+				<img th:src="@{/img/logo.svg}" alt="OTT덕후" />
+			</div>
+			<h2 class="genre-title">카테고리 선택</h2>
+			<p class="genre-sub">관심 있는 장르를 선택해주세요 (최대 3개)</p>
+			<div class="genre-grid" id="genreGrid">
+				<!-- myGenreCategoryIds(컨트롤러가 내려준 기존 선택 목록)에 들어있는 장르면 처음부터 selected로 렌더링 -->
+				<button type="button" class="genre-chip" th:each="genre : ${genres}"
+					th:classappend="${myGenreCategoryIds.contains(genre.genreCategoryId)} ? 'selected'"
+					th:attr="data-genre-id=${genre.genreCategoryId}">
+					<span th:text="${genre.genreCategoryName}"></span> <span class="chip-check">✓</span>
+				</button>
+			</div>
+			<button type="button" class="btn btn-primary btn-block" id="genreDoneBtn">
+				완료
+			</button>
+			<button type="button" class="genre-skip" id="genreSkipBtn">
+				취소
+			</button>
+		</div>
+	</div>
 
-    <!--
+	<!--
       ================================
       마이페이지 : 게시글 하이라이트 선택 (포인트 상점)
       ================================
       -->
-    <div class="genre-modal-backdrop" id="highlightModalBackdrop">
-      <div class="genre-modal-card" style="max-width:480px">
-        <h2 class="genre-title">하이라이트할 게시글 선택</h2>
-        <p class="genre-sub">포인트 1,000P를 사용해 선택한 게시글을 7일간 상단에 강조 노출합니다.</p>
-        <!-- 목록/페이지네이션은 mypage.js가 /mypage/reviews를 fetch해서 채움("내 글" 탭과 동일 API 재사용) -->
-        <div class="post-row-list" id="highlightPostList" style="max-height:320px;overflow-y:auto;text-align:left"></div>
-        <div class="pagination" id="highlightPostPagination" style="margin-top:12px"></div>
-        <button
-          type="button"
-          class="btn btn-primary btn-block mt-24"
-          id="highlightConfirmBtn"
-        >
-          하이라이트 적용
-        </button>
-        <button type="button" class="genre-skip" id="highlightCancelBtn">
-          취소
-        </button>
-      </div>
-    </div>
+	<div class="genre-modal-backdrop" id="highlightModalBackdrop">
+		<div class="genre-modal-card" style="max-width:480px">
+			<h2 class="genre-title">하이라이트할 게시글 선택</h2>
+			<p class="genre-sub">포인트 1,000P를 사용해 선택한 게시글을 7일간 상단에 강조 노출합니다.</p>
+			<!-- 목록/페이지네이션은 mypage.js가 /mypage/reviews를 fetch해서 채움("내 글" 탭과 동일 API 재사용) -->
+			<div class="post-row-list" id="highlightPostList" style="max-height:320px;overflow-y:auto;text-align:left">
+			</div>
+			<div class="pagination" id="highlightPostPagination" style="margin-top:12px"></div>
+			<button type="button" class="btn btn-primary btn-block mt-24" id="highlightConfirmBtn">
+				하이라이트 적용
+			</button>
+			<button type="button" class="genre-skip" id="highlightCancelBtn">
+				취소
+			</button>
+		</div>
+	</div>
 
 
-<!-- 알림 영역 -->
-    <div class="overlay-backdrop" id="notificationBackdrop"></div>
-    <aside class="slide-panel" th:replace="~{fragments/layout :: notification}"></aside>
+	<!-- 알림 영역 -->
+	<div class="overlay-backdrop" id="notificationBackdrop"></div>
+	<aside class="slide-panel" th:replace="~{fragments/layout :: notification}"></aside>
 
-<!-- 퀴즈 영역 -->
-    <button class="fab" id="quizFab" title="퀴즈 실행">💡</button>
-    <div class="overlay-backdrop" id="quizBackdrop"></div>
-    <aside class="slide-panel" id="quizPanel" th:replace="~{fragments/layout :: quiz}"></aside>
+	<!-- 퀴즈 영역 -->
+	<button class="fab" id="quizFab" title="퀴즈 실행">💡</button>
+	<div class="overlay-backdrop" id="quizBackdrop"></div>
+	<aside class="slide-panel" id="quizPanel" th:replace="~{fragments/layout :: quiz}"></aside>
 
 	<!--layout.html의 채팅방 영역 -->
 	<div class="overlay-backdrop" id="chatroomBackdrop"></div>
@@ -222,8 +240,9 @@
 
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
-<script th:src="@{/js/app.js}"></script>
-<script th:src="@{/js/chat.js}"></script>
-<script th:src="@{/js/mypage.js}"></script>
+	<script th:src="@{/js/app.js}"></script>
+	<script th:src="@{/js/chat.js}"></script>
+	<script th:src="@{/js/mypage.js}"></script>
 </body>
+
 </html>

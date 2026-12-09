@@ -61,15 +61,20 @@
               required
             />
             <ul class="pw-rules" id="pwRules">
-              <li id="rule-len"><span class="mark">○</span> 4자 이상</li>
+              <!--<li id="rule-len"><span class="mark">○</span> 4자 이상</li>-->
+			  <!--비밀번호 길이 수정-->
+			  <li id="rule-len"><span class="mark">○</span> 8자 이상</li>
             </ul>
+			
           </div>
 
           <div class="form-row">
             <label>비밀번호 확인</label>
+			<!--비밀번호 확인 입력값이 Java의 MemberController로 전달되게 name 속성 추가-->
             <input
               type="password"
               id="pwConfirmInput"
+			  name="passwordConfirm" 
               placeholder="비밀번호를 다시 입력하세요"
               required
             />

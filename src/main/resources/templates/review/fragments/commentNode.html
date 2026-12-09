@@ -6,8 +6,6 @@
 <!--
   댓글 한 건(최상위 댓글 또는 대댓글/대대댓글...)을 렌더링하는 재귀 프래그먼트.
   comment.replies를 대상으로 자기 자신을 다시 호출해서 답글 깊이 제한 없이 트리로 표시함.
-  isTopLevel=true(최상위 댓글)일 때만 좋아요 버튼을 노출하고, 그 아래 대댓글부터는
-  좋아요 대신 "답글달기"만 제공해서 대댓글에도 답글(대대댓글)을 달 수 있게 함.
 -->
 <div th:fragment="commentNode(comment, isTopLevel)"
      th:class="${isTopLevel} ? 'comment-item' : 'reply-item'"
@@ -29,7 +27,7 @@
     <div class="c-body" th:text="${comment.commentContent}">내용</div>
     <div class="comment-actions">
       <span class="reply-toggle" th:if="${session.loginMember != null}" onclick="toggleReplyForm(this)">답글달기</span>
-      <span class="comment-like" th:if="${isTopLevel}" th:classappend="${comment.likedByMe} ? 'liked' : ''"
+      <span class="comment-like" th:classappend="${comment.likedByMe} ? 'liked' : ''"
             th:text="|♥ 좋아요 ${comment.likeCount}|" onclick="toggleCommentLike(this)">♥ 좋아요 0</span>
       <span onclick="openReportModal('comment', this)" style="cursor:pointer" th:if="${session.loginMember != null}">신고</span>
       <th:block th:if="${session.loginMember != null and session.loginMember.memberId == comment.memberId}">

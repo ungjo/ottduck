@@ -38,6 +38,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import java.nio.charset.StandardCharsets;
 
 @Controller
 @RequiredArgsConstructor
@@ -45,13 +46,23 @@ public class MemberController {
 
     private static final String REMEMBER_ID_COOKIE = "rememberedId";
     private static final int REMEMBER_ID_MAX_AGE = 60 * 60 * 24 * 30; // 30일
-    private static final int MIN_PW_LENGTH = 4; // join.js의 MIN_PW_LENGTH와 동일 - 클라이언트만 검증하고 있어서 서버에도 추가
+//  private static final int MIN_PW_LENGTH = 4; // join.js의 MIN_PW_LENGTH와 동일 - 클라이언트만 검증하고 있어서 서버에도 추가
+    private static final int MIN_PW_LENGTH = 8; // 비밀번호 길이 수정
+    private static final int MAX_PW_BYTES = 72; // 비밀번호 길이 수정
 
     private final MemberService memberService;
     private final GenreCategoryService genreCategoryService;
     private final ReviewService reviewService;
     private final PointService pointService;
     private final WarningService warningService;
+    
+    // 비밀번호 검증
+    private boolean isValidNewPassword(String password) {
+        return password != null	// 비밀번호가 존재하는지 확인
+                && !password.isBlank()	// 공백으로만 이루어졌는지 확인
+                && password.codePointCount(0, password.length()) >= MIN_PW_LENGTH	// 유니코드 문자 개수 확인
+                && password.getBytes(StandardCharsets.UTF_8).length <= MAX_PW_BYTES;	// UTF-8 기준 바이트 수 확인
+    }
 
     // application.properties의 ottduck.upload.path값을 가져옴 (프로필 이미지 저장 경로, ReviewController와 동일한 방식)
     @Value("${ottduck.upload.path}")
@@ -123,16 +134,50 @@ public class MemberController {
     // MemberDTO를 폼 파라미터로 직접 바인딩. join.html의 input name이 memberLoginid 등
     // DTO 필드명과 일치해야 자동 바인딩됨(memberGrade 같은 민감 필드는 폼에 없으므로 바인딩 안 됨).
     // genreCategoryIds는 취향 선택 모달에서 선택한 장르마다 추가되는 hidden input들이 리스트로 바인딩된 것.
+//    @PostMapping("/join")
+//    public String join(MemberDTO memberDTO,
+//                        @RequestParam(value = "genreCategoryIds", required = false) List<Integer> genreCategoryIds,
+//                        Model model) {
+//        // 비밀번호 최소 길이는 join.js가 화면에서만 검사하고 있어서, API를 직접 호출하면 우회될 수 있었음 -> 서버에도 추가
+//        if (memberDTO.getMemberPwd() == null || memberDTO.getMemberPwd().length() < MIN_PW_LENGTH) {
+//            model.addAttribute("joinError", "비밀번호는 " + MIN_PW_LENGTH + "자 이상이어야 합니다.");
+//            model.addAttribute("genres", genreCategoryService.getAllGenres());
+//            return "member/join";
+//        }
+//        // JS 중복확인 버튼을 안 눌렀거나 우회한 경우를 대비한 서버단 재검증
+//        if (memberService.isLoginIdTaken(memberDTO.getMemberLoginid())) {
+//            model.addAttribute("joinError", "이미 사용 중인 아이디입니다.");
+//            model.addAttribute("genres", genreCategoryService.getAllGenres());
+//            return "member/join";
+//        }
+//        if (memberService.isEmailTaken(memberDTO.getMemberEmail())) {
+//            model.addAttribute("joinError", "이미 사용 중인 이메일입니다.");
+//            model.addAttribute("genres", genreCategoryService.getAllGenres());
+//            return "member/join";
+//        }
+//        memberService.join(memberDTO, genreCategoryIds);
+//        return "redirect:/login";
+//    }
     @PostMapping("/join")
     public String join(MemberDTO memberDTO,
-                        @RequestParam(value = "genreCategoryIds", required = false) List<Integer> genreCategoryIds,
-                        Model model) {
+            @RequestParam(value = "genreCategoryIds", required = false)
+            List<Integer> genreCategoryIds,
+            @RequestParam(value = "passwordConfirm", required = false)
+            String passwordConfirm,
+            Model model) {
         // 비밀번호 최소 길이는 join.js가 화면에서만 검사하고 있어서, API를 직접 호출하면 우회될 수 있었음 -> 서버에도 추가
-        if (memberDTO.getMemberPwd() == null || memberDTO.getMemberPwd().length() < MIN_PW_LENGTH) {
-            model.addAttribute("joinError", "비밀번호는 " + MIN_PW_LENGTH + "자 이상이어야 합니다.");
-            model.addAttribute("genres", genreCategoryService.getAllGenres());
-            return "member/join";
-        }
+    	if (!isValidNewPassword(memberDTO.getMemberPwd())) {
+    	    model.addAttribute("joinError",
+    	    		"비밀번호는 8자 이상이어야 하며, 너무 길지 않게 입력해 주세요.");
+    	    model.addAttribute("genres", genreCategoryService.getAllGenres());
+    	    return "member/join";
+    	}
+
+    	if (!memberDTO.getMemberPwd().equals(passwordConfirm)) {
+    	    model.addAttribute("joinError", "비밀번호가 일치하지 않습니다.");
+    	    model.addAttribute("genres", genreCategoryService.getAllGenres());
+    	    return "member/join";
+    	}
         // JS 중복확인 버튼을 안 눌렀거나 우회한 경우를 대비한 서버단 재검증
         if (memberService.isLoginIdTaken(memberDTO.getMemberLoginid())) {
             model.addAttribute("joinError", "이미 사용 중인 아이디입니다.");
@@ -177,12 +222,54 @@ public class MemberController {
     }
 
     // 마이페이지 - 회원정보 수정 저장. 현재 비밀번호가 맞을 때만 반영(아이디는 폼에 없으므로 수정 불가).
+//    @PostMapping("/mypage")
+//    public String updateMyPage(MemberDTO memberDTO,
+//                                @RequestParam("currentPassword") String currentPassword,
+//                                HttpSession session,
+//                                Model model,
+//                                RedirectAttributes redirectAttributes) throws IOException {
+//        Object loginMemberObj = session.getAttribute("loginMember");
+//        if (!(loginMemberObj instanceof MemberDTO loginMember)) {
+//            return "redirect:/login";
+//        }
+//        int memberId = loginMember.getMemberId();
+//        if (!memberService.isCurrentPasswordValid(memberId, currentPassword)) {
+//            model.addAttribute("profileError", "현재 비밀번호가 일치하지 않습니다.");
+//            model.addAttribute("myInfo", memberService.getMemberDetail(memberId));
+//            model.addAttribute("genres", genreCategoryService.getAllGenres());
+//            model.addAttribute("myGenreCategoryIds", memberService.getMemberGenreCategoryIds(memberId));
+//            // 비밀번호가 틀리면 여기서 바로 mypage 화면을 다시 그려서 profileError를 보여주고, 저장은 하지 않음
+//            return "member/mypage";
+//        }
+//        // 이메일을 실제로 바꾸려는 경우에만 중복 확인 (본인 기존 이메일 그대로 제출하면 스킵)
+//        MemberDTO currentInfo = memberService.getMemberDetail(memberId);
+//        if (!currentInfo.getMemberEmail().equals(memberDTO.getMemberEmail())
+//                && memberService.isEmailTaken(memberDTO.getMemberEmail())) {
+//            model.addAttribute("profileError", "이미 사용 중인 이메일입니다.");
+//            model.addAttribute("myInfo", currentInfo);
+//            model.addAttribute("genres", genreCategoryService.getAllGenres());
+//            model.addAttribute("myGenreCategoryIds", memberService.getMemberGenreCategoryIds(memberId));
+//            return "member/mypage";
+//        }
+//        if (memberDTO.getImgFile() != null && !memberDTO.getImgFile().isEmpty()) {
+//            // 새 프로필 이미지를 첨부한 경우에만 저장하고 교체 (미첨부 시 MemberService에서 기존 이미지 유지)
+//            memberDTO.setMemberProfileImg(saveFile(memberDTO.getImgFile()));
+//        }
+//        memberService.updateProfile(memberId, memberDTO.getMemberPwd(), memberDTO);
+//        // 헤더 등에서 쓰는 session.loginMember도 최신 정보로 갱신
+//        session.setAttribute("loginMember", memberService.getMemberDetail(memberId));
+//        // redirect 후 /mypage 화면에서 1회성으로 저장 완료 메시지를 띄우기 위한 flash attribute
+//        redirectAttributes.addFlashAttribute("profileSuccess", "회원정보가 변경되었습니다.");
+//        return "redirect:/mypage";
+//    }
     @PostMapping("/mypage")
     public String updateMyPage(MemberDTO memberDTO,
-                                @RequestParam("currentPassword") String currentPassword,
-                                HttpSession session,
-                                Model model,
-                                RedirectAttributes redirectAttributes) throws IOException {
+            @RequestParam("currentPassword") String currentPassword,
+            @RequestParam(value = "passwordConfirm", required = false)
+            String passwordConfirm,
+            HttpSession session,
+            Model model,
+            RedirectAttributes redirectAttributes) throws IOException {
         Object loginMemberObj = session.getAttribute("loginMember");
         if (!(loginMemberObj instanceof MemberDTO loginMember)) {
             return "redirect:/login";
@@ -197,6 +284,28 @@ public class MemberController {
             return "member/mypage";
         }
         // 이메일을 실제로 바꾸려는 경우에만 중복 확인 (본인 기존 이메일 그대로 제출하면 스킵)
+        String newPwd = memberDTO.getMemberPwd();
+
+        if ((newPwd != null && !newPwd.isEmpty())
+                || (passwordConfirm != null && !passwordConfirm.isEmpty())) {
+
+            String passwordError = null;
+
+            if (!isValidNewPassword(newPwd)) {
+            	passwordError = "새 비밀번호는 8자 이상이어야 하며, 너무 길지 않게 입력해 주세요.";
+            } else if (!newPwd.equals(passwordConfirm)) {
+                passwordError = "새 비밀번호가 일치하지 않습니다.";
+            }
+
+            if (passwordError != null) {
+                model.addAttribute("profileError", passwordError);
+                model.addAttribute("myInfo", memberService.getMemberDetail(memberId));
+                model.addAttribute("genres", genreCategoryService.getAllGenres());
+                model.addAttribute("myGenreCategoryIds",
+                        memberService.getMemberGenreCategoryIds(memberId));
+                return "member/mypage";
+            }
+        }
         MemberDTO currentInfo = memberService.getMemberDetail(memberId);
         if (!currentInfo.getMemberEmail().equals(memberDTO.getMemberEmail())
                 && memberService.isEmailTaken(memberDTO.getMemberEmail())) {

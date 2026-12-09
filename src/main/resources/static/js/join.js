@@ -83,7 +83,9 @@ const emailCheck = setupDuplicateCheck({
 const pwInput = document.getElementById('member_pwd');
 const pwConfirmInput = document.getElementById('pwConfirmInput');
 const pwMatch = document.getElementById('pwMatch');
-const MIN_PW_LENGTH = 4;
+/*const MIN_PW_LENGTH = 4;*/
+const MIN_PW_LENGTH = 8;	// 비밀번호 길이 변경
+const MAX_PW_BYTES = 72;	// 비밀번호 길이 변경
 
 // 비밀번호 규칙 체크리스트 항목 하나의 표시(✓/○, ok 클래스)를 갱신
 function setRule(id, ok) {
@@ -93,8 +95,14 @@ function setRule(id, ok) {
 }
 
 // 비밀번호 입력 중 실시간으로 길이 규칙 체크 + 비밀번호 확인란과 일치 여부 갱신
-pwInput.addEventListener('input', () => {
+/*pwInput.addEventListener('input', () => {
   setRule('rule-len', pwInput.value.length >= MIN_PW_LENGTH);
+  checkMatch();
+});*/
+pwInput.addEventListener('input', () => {	// 실시간 비밀번호 규칙 검사 수정
+  setRule('rule-len',
+    Array.from(pwInput.value).length >= MIN_PW_LENGTH);
+
   checkMatch();
 });
 
@@ -135,8 +143,17 @@ document.getElementById('signupForm').addEventListener('submit', (e) => {
     return;
   }
 
-  if (pwInput.value.length < MIN_PW_LENGTH) {
+  /*if (pwInput.value.length < MIN_PW_LENGTH) {
     pwMatch.textContent = `비밀번호는 ${MIN_PW_LENGTH}자 이상이어야 합니다.`;
+    pwMatch.className = 'pw-match no';
+    pwInput.focus();
+    return;
+  }*/
+  if (pwInput.value.trim().length === 0 ||
+      Array.from(pwInput.value).length < MIN_PW_LENGTH ||
+      new TextEncoder().encode(pwInput.value).length > MAX_PW_BYTES) {
+
+    pwMatch.textContent = '비밀번호는 8자 이상이어야 하며, 너무 길지 않게 입력해 주세요.';
     pwMatch.className = 'pw-match no';
     pwInput.focus();
     return;

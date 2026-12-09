@@ -255,7 +255,7 @@ function checkPasswordMatch() {
 newPasswordInput.addEventListener('input', checkPasswordMatch);
 confirmNewPasswordInput.addEventListener('input', checkPasswordMatch);
 
-document.getElementById('saveProfileBtn').addEventListener('click', () => {
+/*document.getElementById('saveProfileBtn').addEventListener('click', () => {
   if (!document.getElementById('currentPassword').value.trim()) {
     alert('현재 비밀번호를 입력해주세요.');
     return;
@@ -265,6 +265,40 @@ document.getElementById('saveProfileBtn').addEventListener('click', () => {
     return;
   }
   // 클라이언트 검증 통과 시 실제로 /mypage에 POST 제출(서버에서 현재 비밀번호 재검증)
+  document.getElementById('profileForm').submit();
+});*/
+// mypage 비밀번호 변경시 조건 수정
+document.getElementById('saveProfileBtn').addEventListener('click', () => {
+  if (!document.getElementById('currentPassword').value.trim()) {
+    alert('현재 비밀번호를 입력해주세요.');
+    return;
+  }
+
+  const newPwd = newPasswordInput.value;
+  const confirmPwd = confirmNewPasswordInput.value;
+
+  if (newPwd || confirmPwd) {
+
+    // 최소 8자 검사
+    if (newPwd.trim().length === 0 ||
+        Array.from(newPwd).length < 8) {
+      alert('새 비밀번호는 8자 이상이어야 합니다.');
+      return;
+    }
+
+    // 최대 바이트 검사
+    if (new TextEncoder().encode(newPwd).length > 72) {
+      alert('새 비밀번호가 너무 깁니다.');
+      return;
+    }
+
+    // 비밀번호 일치 여부 검사
+    if (newPwd !== confirmPwd) {
+      alert('새 비밀번호가 일치하지 않습니다.');
+      return;
+    }
+  }
+
   document.getElementById('profileForm').submit();
 });
 

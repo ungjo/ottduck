@@ -17,6 +17,9 @@ import com.ottduck.mapper.admin.WarningMapper;
 
 import lombok.RequiredArgsConstructor;
 
+import java.nio.charset.StandardCharsets;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
 // 회원 관련 비즈니스 로직: 회원가입/로그인(일반+소셜), 마이페이지(내 정보 수정, 등업/탈퇴 신청),
 // 관리자 회원 관리(목록 조회, 등업/탈퇴 승인·반려)를 담당
 @Service
@@ -24,7 +27,8 @@ import lombok.RequiredArgsConstructor;
 public class MemberService {
 
     private static final int MAX_GENRE_PREFERENCES = 3;
-
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder(12);
+    
     // 등업 신청 조건 (project-plan.md 참고: 게시글 3회 / 유효경고 0회 / 좋아요 총합 100회)
     private static final int GRADE_UPGRADE_MIN_REVIEWS = 3;
     private static final int GRADE_UPGRADE_MAX_WARNINGS = 0;
@@ -46,11 +50,26 @@ public class MemberService {
     public boolean isEmailTaken(String memberEmail) {
         return memberMapper.findByEmail(memberEmail) != null;
     }
+    private boolean passwordMatches(String rawPwd, String encodedPwd) {
+        return rawPwd != null
+                && encodedPwd != null
+                && rawPwd.getBytes(StandardCharsets.UTF_8).length <= 72
+                && passwordEncoder.matches(rawPwd, encodedPwd);
+    }
 
     // 비밀번호를 해시 없이 평문 그대로 비교(요청에 따라 해시 제거함 - 보안상 실서비스에는 부적합)
+//    public MemberDTO login(String memberLoginid, String rawPwd) {
+//        MemberDTO member = memberMapper.findByLoginId(memberLoginid);
+//        if (member == null || !rawPwd.equals(member.getMemberPwd())) {
+//            return null;
+//        }
+//        return member;
+//    }
+
+    // 비밀번호에 해시 적용
     public MemberDTO login(String memberLoginid, String rawPwd) {
         MemberDTO member = memberMapper.findByLoginId(memberLoginid);
-        if (member == null || !rawPwd.equals(member.getMemberPwd())) {
+        if (member == null || !passwordMatches(rawPwd, member.getMemberPwd())) {
             return null;
         }
         return member;
@@ -62,6 +81,9 @@ public class MemberService {
         // 폼으로 넘어온 값과 무관하게 항상 일반회원(시청자)으로 고정(관리자 자가 승격 방지).
         // DB에는 member_role이 따로 없고 member_grade(ENUM '시청자'/'평론가'/'관리자')가 그 역할을 함.
         memberDTO.setMemberGrade("시청자");
+        memberDTO.setMemberPwd( // 비밀번호 해싱 코드 추가
+        	    passwordEncoder.encode(memberDTO.getMemberPwd())
+        	);
         memberMapper.insertMember(memberDTO); // useGeneratedKeys로 memberDTO.memberId가 채워짐
 
         if (genreCategoryIds == null || genreCategoryIds.isEmpty()) {
@@ -110,20 +132,45 @@ public class MemberService {
     }
 
     // 회원정보 수정 전 현재 비밀번호 확인
+//    public boolean isCurrentPasswordValid(int memberId, String currentPwd) {
+//        MemberDTO member = memberMapper.findById(memberId);
+//        return currentPwd.equals(member.getMemberPwd());
+//    }
+    
+    // 회원정보 수정 전 현재 비밀번호 확인 해싱 적용
     public boolean isCurrentPasswordValid(int memberId, String currentPwd) {
         MemberDTO member = memberMapper.findById(memberId);
-        return currentPwd.equals(member.getMemberPwd());
+        return member != null
+                && passwordMatches(currentPwd, member.getMemberPwd());
     }
 
     // 회원정보 수정 - 새 비밀번호를 입력하지 않았으면 기존 비밀번호를, 새 프로필 이미지를 첨부하지 않았으면
     // 기존 이미지를 그대로 유지
+//    public void updateProfile(int memberId, String newPwd, MemberDTO updates) {
+//        MemberDTO member = memberMapper.findById(memberId);
+//        updates.setMemberId(memberId);
+//        updates.setMemberPwd(newPwd != null && !newPwd.isBlank() ? newPwd : member.getMemberPwd());
+//        if (updates.getMemberProfileImg() == null || updates.getMemberProfileImg().isBlank()) {
+//            updates.setMemberProfileImg(member.getMemberProfileImg());
+//        }
+//        memberMapper.updateProfile(updates);
+//    }
+    // 새 비밀번호 입력시에만 해싱, 새 비밀번호를 해싱하지 않았다면 기존 비밀번호 해시 유지
     public void updateProfile(int memberId, String newPwd, MemberDTO updates) {
         MemberDTO member = memberMapper.findById(memberId);
         updates.setMemberId(memberId);
-        updates.setMemberPwd(newPwd != null && !newPwd.isBlank() ? newPwd : member.getMemberPwd());
-        if (updates.getMemberProfileImg() == null || updates.getMemberProfileImg().isBlank()) {
+
+        updates.setMemberPwd(
+            newPwd != null && !newPwd.isBlank()
+                ? passwordEncoder.encode(newPwd)
+                : member.getMemberPwd()
+        );
+
+        if (updates.getMemberProfileImg() == null
+                || updates.getMemberProfileImg().isBlank()) {
             updates.setMemberProfileImg(member.getMemberProfileImg());
         }
+
         memberMapper.updateProfile(updates);
     }
 
