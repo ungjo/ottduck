@@ -39,6 +39,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import java.nio.charset.StandardCharsets;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.bind.annotation.ModelAttribute;
 
 @Controller
 @RequiredArgsConstructor
@@ -67,6 +69,15 @@ public class MemberController {
     // application.properties의 ottduck.upload.path값을 가져옴 (프로필 이미지 저장 경로, ReviewController와 동일한 방식)
     @Value("${ottduck.upload.path}")
     private String uploadPath;
+    
+ // 소셜 로그인 활성화 여부
+    @Value("${ottduck.oauth.enabled:false}")
+    private boolean socialLoginEnabled;
+
+    @ModelAttribute("socialLoginEnabled")
+    public boolean isSocialLoginEnabled() {
+        return socialLoginEnabled;
+    }
 
     // 로그인 폼 진입 시 rememberedId 쿠키가 있으면 아이디 입력창에 미리 채워줌.
     // error는 소셜로그인 콜백(SocialLoginController)에서 실패 시 붙여서 리다이렉트해오는 값.
@@ -88,6 +99,7 @@ public class MemberController {
                          @RequestParam("memberPwd") String memberPwd,
                          @RequestParam(value = "rememberId", required = false) String rememberId,
                          HttpSession session,
+                         HttpServletRequest request,
                          HttpServletResponse response,
                          Model model) {
         MemberDTO loginMember = memberService.login(memberLoginid, memberPwd);
@@ -111,6 +123,7 @@ public class MemberController {
             return "member/login";
         }
 
+        request.changeSessionId();	// 로그인 성공 시 세션 ID 재발급
         // fragments/layout.html 등 템플릿에서 session.loginMember로 로그인 상태를 판단하므로
         // 이 세션 속성명을 그대로 유지해야 함(Spring Security 로그인 기능은 사용하지 않음).
         session.setAttribute("loginMember", loginMember);

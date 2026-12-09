@@ -61,13 +61,24 @@
           </button>
         </form>
 
-        <div class="auth-divider">또는</div>
+        <!--<div class="auth-divider">또는</div>
         <a th:href="@{/oauth/kakao/login}" class="btn btn-block social-btn kakao">
           <span class="social-icon">💬</span> 카카오로 로그인
         </a>
         <a th:href="@{/oauth/google/login}" class="btn btn-block social-btn google">
           <span class="social-icon">G</span> 구글로 로그인
-        </a>
+        </a>-->
+		<th:block th:if="${socialLoginEnabled}">
+		  <div class="auth-divider">또는</div>
+
+		  <a th:href="@{/oauth/kakao/login}" class="btn btn-block social-btn kakao">
+		    <span class="social-icon">💬</span> 카카오로 로그인
+		  </a>
+
+		  <a th:href="@{/oauth/google/login}" class="btn btn-block social-btn google">
+		    <span class="social-icon">G</span> 구글로 로그인
+		  </a>
+		</th:block>
 
         <div class="auth-footer">
           아직 회원이 아니신가요? <a th:href="@{/join}">회원가입</a>

@@ -27,11 +27,17 @@ import com.ottduck.service.member.MemberService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+
 // 카카오/구글 소셜로그인 - 이 프로젝트는 Spring Security를 쓰지 않으므로(세션 기반 수동 로그인),
 // OAuth2 authorization code flow를 RestTemplate으로 직접 처리한다.
 // application.properties의 ottduck.oauth.{kakao|google}.* 값(클라이언트 키)만 채우면 바로 동작함.
 @Controller
 @RequiredArgsConstructor
+@ConditionalOnProperty(
+	    name = "ottduck.oauth.enabled",
+	    havingValue = "true"
+	)
 public class SocialLoginController {
 
     private static final Logger log = LoggerFactory.getLogger(SocialLoginController.class);
