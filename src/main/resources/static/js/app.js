@@ -2,6 +2,34 @@
 // OTT 리뷰 웹사이트 - 화면 초안 공통 인터랙션 (와이어프레임 목업용)
 // ==========================================================================
 
+// CSRF 토큰을 포함한 공통 HTTP 요청 함수
+async function csrfFetch(input, options = {}) {
+    const request = new Request(input, options);
+
+    const method = request.method.toUpperCase();
+    const safeMethods = ["GET", "HEAD", "OPTIONS", "TRACE"];
+
+    // 동일 출처의 데이터 변경 요청에만 CSRF 토큰 추가
+    if (
+        new URL(request.url).origin === window.location.origin &&
+        !safeMethods.includes(method)
+    ) {
+        const csrfElement = document.querySelector(
+            "[data-csrf-token][data-csrf-header]"
+        );
+
+        const token = csrfElement?.dataset.csrfToken;
+        const header = csrfElement?.dataset.csrfHeader;
+
+        if (!token || !header) {
+            throw new Error("CSRF 토큰을 확인할 수 없습니다.");
+        }
+
+        request.headers.set(header, token);
+    }
+
+    return window.fetch(request);
+}
 
 /** 알림 시각 포맷팅 - occurredAt(서버가 내려준 실제 발생 시각)이 있으면 그걸 쓰고,
  *  없으면(경고/강퇴처럼 실시간 푸시만 있고 별도 시각 필드가 없는 경우) 현재 시각 사용 */
@@ -79,7 +107,7 @@ function renderNotificationList() {
 /** 헤더 알림 패널 최초 로드 - DB(notifications 테이블)에서 최신순으로 불러와 새로고침/재접속해도 유지되게 함 */
 async function loadNotificationsFromServer() {
     try {
-        const response = await fetch("/api/notifications");
+        const response = await csrfFetch("/api/notifications");
         if (!response.ok) return;
         const list = await response.json();
         notificationList = list.map(n => ({
@@ -115,7 +143,7 @@ function removeNotification(notifId) {
     notificationList = notificationList.filter(n => n.id !== notifId);
     updateNotifBadge();
     renderNotificationList();
-    fetch(`/api/notifications/${notifId}`, { method: "DELETE" }).catch(err => console.error("알림 삭제 실패:", err));
+    csrfFetch(`/api/notifications/${notifId}`, { method: "DELETE" }).catch(err => console.error("알림 삭제 실패:", err));
 }
 
 /** 헤더 알림 패널 열기 – 모두 읽음 처리 (DB에도 반영) */
@@ -123,7 +151,7 @@ function openNotificationPanel() {
     notificationList.forEach(n => n.read = true);
     updateNotifBadge();
     renderNotificationList();
-    fetch("/api/notifications/read", { method: "POST" }).catch(err => console.error("알림 읽음 처리 실패:", err));
+    csrfFetch("/api/notifications/read", { method: "POST" }).catch(err => console.error("알림 읽음 처리 실패:", err));
 }
 
 // ==========================================================================
@@ -147,7 +175,7 @@ function initHeaderNotifications() {
             notificationList = [];
             updateNotifBadge();
             renderNotificationList();
-            fetch("/api/notifications", { method: "DELETE" }).catch(err => console.error("알림 전체 삭제 실패:", err));
+            csrfFetch("/api/notifications", { method: "DELETE" }).catch(err => console.error("알림 전체 삭제 실패:", err));
         });
     }
 
@@ -296,7 +324,7 @@ function initQnaQuiz() {
     // 서버에서 문제 하나를 받아와 보기 버튼으로 출제
     function startQuiz() {
         resultBox.style.display = 'none';
-        fetch('/api/quiz/random')
+        csrfFetch('/api/quiz/random')
             .then((res) => {
                 if (res.status === 401) throw new Error('unauthorized');
                 if (!res.ok) throw new Error('quiz request failed');
@@ -340,7 +368,7 @@ function initQnaQuiz() {
         currentQuiz = null;
         Array.from(optionsBox.children).forEach((btn) => (btn.disabled = true));
 
-        fetch('/api/quiz/answer', {
+        csrfFetch('/api/quiz/answer', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ quizId, answer }),
@@ -365,7 +393,7 @@ function initQnaQuiz() {
     startBtn.addEventListener('click', startQuiz);
 
     // 페이지 로드 시 남은 횟수만 먼저 조회해서 표시(비로그인 상태면 401이라 조용히 무시)
-    fetch('/api/quiz/random')
+    csrfFetch('/api/quiz/random')
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
             if (data) renderCount(data.remainingAttempts);

@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 reviewDraftRelated: reviewRelated
             };
 
-            fetch('/review/draft/save', {
+            csrfFetch('/review/draft/save', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -282,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // 1. 임시저장 목록 서버에서 조회해 오기
 function fetchDraftList() {
-    fetch('/review/draft/list')
+    csrfFetch('/review/draft/list')
         .then(response => {
             if (!response.ok) throw new Error('목록 조회 실패');
             return response.json();
@@ -375,7 +375,7 @@ function renderDraftList(drafts) {
 
 // 3. 불러오기 버튼 처리
 function loadDraft(draftId) {
-    fetch(`/review/draft/detail/${draftId}`)
+    csrfFetch(`/review/draft/detail/${draftId}`)
         .then(response => {
             if (!response.ok) throw new Error('임시저장 조회 실패');
             return response.json();
@@ -423,7 +423,7 @@ function deleteDraft(draftId) {
     if (!confirm('이 임시저장 글을 삭제하시겠습니까?')) return;
 
 	// ★ [수정 6] 컨트롤러 매핑 주소(/review/draft/delete/{draftId})와 일치하도록 URL 수정
-    fetch(`/review/draft/delete/${draftId}`, {
+    csrfFetch(`/review/draft/delete/${draftId}`, {
         method: 'DELETE'
     })
         .then(response => {

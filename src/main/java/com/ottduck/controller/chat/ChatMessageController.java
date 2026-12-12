@@ -18,6 +18,10 @@ import com.ottduck.mapper.chat.ChatMessageMapper;
 
 import jakarta.servlet.http.HttpSession;
 
+import java.util.Map;
+import org.springframework.messaging.handler.annotation.Header;
+import com.ottduck.config.ChatSocketSecurity;
+
 /**
  * 채팅 메시지 관련 REST(내역 조회) + STOMP(실시간 송수신)를 한 클래스에서 처리.
  * ★ 같은 이름의 클래스가 프로젝트에 이미 있어 하나로 통합했습니다.
@@ -32,6 +36,9 @@ public class ChatMessageController {
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
+    
+    @Autowired
+    private ChatSocketSecurity chatSocketSecurity;
 
     /** 방 입장 시 이전 메시지 내역 조회 - 내가 이 방에 입장한 시각 이후 메시지만 내려온다 */
     @GetMapping("/{chatroomId}/messages")
@@ -49,19 +56,62 @@ public class ChatMessageController {
      * ★ 저장만 하고 바로 브로드캐스트하면 memberName이 비어 화면에 "null"로 뜨므로,
      *   저장 직후 member_loginid를 조회해서 채운 뒤 브로드캐스트한다.
      */
+//    @MessageMapping("/chat/message")
+//    public void sendMessage(ChatMessageDTO message) {
+//        // 1. DB에 채팅 메시지 저장
+//        chatMessageMapper.insertChatMessage(message);
+//
+//        // 2. 로그인아이디가 아닌 '회원 이름(닉네임)'을 조회해서 채워줌
+//        String memberName = chatMessageMapper.selectMemberName(message.getMemberId());
+//        message.setMemberName(memberName != null ? memberName : "(알 수 없음)");
+//
+//        // ★ 마이페이지 프로필 사진과 연동 - 실시간 메시지에도 채워서 보냄
+//        message.setMemberProfileImg(chatMessageMapper.selectMemberProfileImg(message.getMemberId()));
+//
+//        // 3. 브로드캐스트
+//        messagingTemplate.convertAndSend("/sub/chatroom/" + message.getChatroomId(), message);
+//    }
     @MessageMapping("/chat/message")
-    public void sendMessage(ChatMessageDTO message) {
-        // 1. DB에 채팅 메시지 저장
+    public void sendMessage(
+            ChatMessageDTO input,
+            @Header("simpSessionAttributes") Map<String, Object> attributes) {
+
+        // 서버 세션에서 실제 로그인한 회원 ID 확인
+        int memberId =
+                chatSocketSecurity.getAuthenticatedMemberId(attributes);
+
+        // 채팅방 참여 권한 확인
+        chatSocketSecurity.requireRoomMember(input.getChatroomId(), memberId);
+
+        // 빈 메시지 전송 방지
+        String content = input.getChatMessageContent();
+
+        if (content == null || content.isBlank()) {
+            return;
+        }
+
+        // 클라이언트가 보낸 회원 정보 대신 서버에서 확인한 회원 정보 사용
+        ChatMessageDTO message = ChatMessageDTO.builder()
+                .chatroomId(input.getChatroomId())
+                .memberId(memberId)
+                .chatMessageContent(content.trim())
+                .build();
+
+        // DB에 메시지 저장
         chatMessageMapper.insertChatMessage(message);
 
-        // 2. 로그인아이디가 아닌 '회원 이름(닉네임)'을 조회해서 채워줌
-        String memberName = chatMessageMapper.selectMemberName(message.getMemberId());
-        message.setMemberName(memberName != null ? memberName : "(알 수 없음)");
+        // 회원 이름 조회
+        String memberName = chatMessageMapper.selectMemberName(memberId);
 
-        // ★ 마이페이지 프로필 사진과 연동 - 실시간 메시지에도 채워서 보냄
-        message.setMemberProfileImg(chatMessageMapper.selectMemberProfileImg(message.getMemberId()));
+        message.setMemberName(
+                memberName != null ? memberName : "(알 수 없음)");
 
-        // 3. 브로드캐스트
-        messagingTemplate.convertAndSend("/sub/chatroom/" + message.getChatroomId(), message);
+        // 프로필 이미지 조회
+        message.setMemberProfileImg(
+                chatMessageMapper.selectMemberProfileImg(memberId));
+
+        // 채팅 메시지 전달
+        messagingTemplate.convertAndSend(
+                "/sub/chatroom/" + message.getChatroomId(), message);
     }
 }

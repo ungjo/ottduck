@@ -66,7 +66,7 @@ function closeBannerModal() {
 // adminFetch는 Content-Type: application/json을 강제로 붙이는데, multipart/form-data는
 // 브라우저가 boundary를 포함해 자동으로 설정해야 하므로 별도의 fetch 래퍼를 쓴다.
 async function bannerFetch(url, options) {
-  const res = await fetch(url, options);
+  const res = await csrfFetch(url, options);
   if (!res.ok) {
     let message = "요청 처리 중 오류가 발생했습니다.";
     try {
@@ -149,7 +149,7 @@ function escapeHtml(value) {
 
 // 관리자 API 공용 fetch 래퍼. 실패 시 서버가 내려준 message(있으면)로 에러를 던짐.
 async function adminFetch(url, options) {
-  const res = await fetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, options || {}));
+  const res = await csrfFetch(url, Object.assign({ headers: { "Content-Type": "application/json" } }, options || {}));
   if (!res.ok) {
     let message = "요청 처리 중 오류가 발생했습니다.";
     try {

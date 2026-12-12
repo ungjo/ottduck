@@ -13,7 +13,7 @@ document.getElementById('qnaSaveBtn').addEventListener('click', () => {
   const qnaId = document.getElementById('qnaUpdateForm').dataset.qnaId;
   const qnaIsSecret = document.querySelector('input[name="qna_is_secret"]:checked').value; // 'N' 또는 'Y', 서버에서 '공개'/'비밀'로 변환됨
 
-  fetch(`/api/qna/${qnaId}`, {
+  csrfFetch(`/api/qna/${qnaId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ qnaTitle: title, qnaContent: content, qnaIsSecret: qnaIsSecret })

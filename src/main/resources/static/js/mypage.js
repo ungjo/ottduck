@@ -27,7 +27,7 @@ profileFileInput.addEventListener('change', (event) => {
 const rankUpBtn = document.getElementById('rankUpBtn');
 if (rankUpBtn) {
   rankUpBtn.addEventListener('click', () => {
-    fetch('/mypage/grade-upgrade', { method: 'POST' })
+    csrfFetch('/mypage/grade-upgrade', { method: 'POST' })
       .then((res) => {
         if (res.ok) {
           alert('등업 신청이 접수되었습니다. 관리자 확인 후 등급이 변경됩니다.');
@@ -49,7 +49,7 @@ const warningRevokeBtn = document.getElementById('warningRevokeBtn');
 if (warningRevokeBtn) {
   warningRevokeBtn.addEventListener('click', () => {
     if (!confirm('포인트 10,000점을 사용해 경고 1회를 차감하시겠습니까?')) return;
-    fetch('/mypage/warning/revoke', { method: 'POST' })
+    csrfFetch('/mypage/warning/revoke', { method: 'POST' })
       .then((res) => {
         if (res.ok) {
           alert('경고 1회가 차감되었습니다.');
@@ -113,7 +113,7 @@ function renderHighlightPostRow(review) {
 }
 
 function loadHighlightPosts(page) {
-  fetch(`/mypage/reviews?page=${page}`)
+  csrfFetch(`/mypage/reviews?page=${page}`)
     .then((res) => {
       if (!res.ok) throw new Error('my posts request failed');
       return res.json();
@@ -149,7 +149,7 @@ if (highlightBuyBtn) {
       return;
     }
     if (!confirm('포인트 1,000점을 사용해 이 게시글을 7일간 하이라이트하시겠습니까?')) return;
-    fetch('/mypage/highlight', {
+    csrfFetch('/mypage/highlight', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'reviewId=' + encodeURIComponent(selectedHighlightReviewId),
@@ -218,7 +218,7 @@ document.getElementById('genreSkipBtn').addEventListener('click', () => {
 document.getElementById('genreDoneBtn').addEventListener('click', () => {
   const selectedIds = getSelectedGenreIds();
   const body = selectedIds.map((id) => 'genreCategoryIds=' + encodeURIComponent(id)).join('&');
-  fetch('/mypage/genres', {
+  csrfFetch('/mypage/genres', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,
@@ -307,7 +307,7 @@ document.getElementById('withdrawBtn').addEventListener('click', (e) => {
   e.preventDefault();
   if (!confirm('정말 OTT덕후 서비스를 탈퇴하시겠습니까?\n탈퇴 시 회원 정보 및 모든 포인트 데이터가 영구 삭제됩니다.')) return;
   if (!confirm('삭제된 계정 정보는 복구할 수 없습니다.\n그래도 탈퇴를 진행하시겠습니까?')) return;
-  fetch('/mypage/withdraw', { method: 'POST' })
+  csrfFetch('/mypage/withdraw', { method: 'POST' })
     .then((res) => {
       if (!res.ok) throw new Error('withdraw request failed');
       alert('탈퇴신청이 되었습니다.');
@@ -368,7 +368,7 @@ function renderMyPostRow(review) {
 }
 
 function loadMyPosts(page) {
-  fetch(`/mypage/reviews?page=${page}`)
+  csrfFetch(`/mypage/reviews?page=${page}`)
     .then((res) => {
       if (!res.ok) throw new Error('my posts request failed');
       return res.json();
@@ -435,7 +435,7 @@ function renderBookmarkRow(bookmark) {
 }
 
 function loadMyBookmarks(page) {
-  fetch(`/mypage/bookmarks?page=${page}`)
+  csrfFetch(`/mypage/bookmarks?page=${page}`)
     .then((res) => {
       if (!res.ok) throw new Error('my bookmarks request failed');
       return res.json();
@@ -490,7 +490,7 @@ function renderPointRow(history) {
 }
 
 function loadMyPoints(page) {
-  fetch(`/mypage/points?page=${page}`)
+  csrfFetch(`/mypage/points?page=${page}`)
     .then((res) => {
       if (!res.ok) throw new Error('my points request failed');
       return res.json();

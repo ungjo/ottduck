@@ -28,7 +28,7 @@ function submitReportModal() {
     ? { commentReportReason: reason, commentReportContent: content }
     : { reason, content };
 
-  fetch(url, {
+  csrfFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -60,7 +60,7 @@ function submitNewComment() {
   if (!content) return;
   const reviewId = document.getElementById('currentReviewId').value;
 
-  fetch(`/api/reviews/${reviewId}/comments`, {
+  csrfFetch(`/api/reviews/${reviewId}/comments`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ commentContent: content, parentId: 0 }),
@@ -89,7 +89,7 @@ function initReviewLike() {
   if (!btn || !reviewIdEl) return;
 
   btn.addEventListener('click', () => {
-    fetch(`/review/${reviewIdEl.value}/like`, { method: 'POST' })
+    csrfFetch(`/review/${reviewIdEl.value}/like`, { method: 'POST' })
       .then((res) => {
         if (res.status === 401) {
           alert('로그인 후 이용할 수 있어요.');
@@ -116,7 +116,7 @@ function initReviewBookmark() {
   if (!btn || !reviewIdEl) return;
 
   btn.addEventListener('click', () => {
-    fetch(`/review/${reviewIdEl.value}/bookmark`, { method: 'POST' })
+    csrfFetch(`/review/${reviewIdEl.value}/bookmark`, { method: 'POST' })
       .then((res) => {
         if (res.status === 401) {
           alert('로그인 후 이용할 수 있어요.');
@@ -143,7 +143,7 @@ function deleteReview() {
   if (!confirm('게시글을 삭제하시겠습니까? 삭제한 글은 복구할 수 없습니다.')) return;
   const reviewId = document.getElementById('currentReviewId').value;
 
-  fetch(`/review/${reviewId}`, { method: 'DELETE' })
+  csrfFetch(`/review/${reviewId}`, { method: 'DELETE' })
     .then((res) => {
       if (res.status === 401) {
         alert('로그인 후 이용할 수 있어요.');
@@ -168,7 +168,7 @@ function toggleCommentLike(el) {
   if (!unit) return;
   const commentId = unit.dataset.commentId;
 
-  fetch(`/api/reviews/comments/${commentId}/like`, { method: 'POST' })
+  csrfFetch(`/api/reviews/comments/${commentId}/like`, { method: 'POST' })
     .then((res) => {
       if (res.status === 401) {
         alert('로그인 후 이용할 수 있어요.');
@@ -210,7 +210,7 @@ function submitReplyForm(btn) {
   const reviewId = document.getElementById('currentReviewId').value;
   const parentId = unit.dataset.commentId;
 
-  fetch(`/api/reviews/${reviewId}/comments`, {
+  csrfFetch(`/api/reviews/${reviewId}/comments`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ commentContent: content, parentId: Number(parentId) }),
@@ -239,7 +239,7 @@ function deleteComment(el) {
   if (!confirm('댓글을 삭제하시겠습니까?')) return;
   const commentId = unit.dataset.commentId;
 
-  fetch(`/api/reviews/comments/${commentId}`, { method: 'DELETE' })
+  csrfFetch(`/api/reviews/comments/${commentId}`, { method: 'DELETE' })
     .then((res) => {
       if (res.status === 401) {
         alert('로그인 후 이용할 수 있어요.');
@@ -272,7 +272,7 @@ function editComment(el) {
     const newContent = input.value.trim();
     if (!newContent) return;
 
-    fetch(`/api/reviews/comments/${commentId}`, {
+    csrfFetch(`/api/reviews/comments/${commentId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ commentContent: newContent }),

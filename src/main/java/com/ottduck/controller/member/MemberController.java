@@ -131,7 +131,8 @@ public class MemberController {
     }
 
     // 세션을 통째로 무효화하는 방식의 단순 로그아웃(별도 확인 절차 없음)
-    @GetMapping("/logout")
+    // @GetMapping("/logout")
+    @PostMapping("/logout")
     public String logout(HttpSession session) {
         session.invalidate();
         return "redirect:/";

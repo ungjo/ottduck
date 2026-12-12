@@ -7,7 +7,7 @@ document.getElementById('adminAnswerSaveBtn').addEventListener('click', () => {
 
   const qnaId = document.getElementById('adminAnswerForm').dataset.qnaId;
 
-  fetch(`/api/qna/${qnaId}/answer`, {
+  csrfFetch(`/api/qna/${qnaId}/answer`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ content: content })

@@ -154,7 +154,7 @@ function removeChatRoomNotif(notifId) {
     chatRoomNotifList = chatRoomNotifList.filter(n => n.id !== notifId);
     updateChatRoomNotifBadge();
     renderChatRoomNotifList();
-    fetch(`/api/chatroom/notifications/${notifId}`, { method: "DELETE" }).catch(err => console.error("채팅방 알림 삭제 실패:", err));
+    csrfFetch(`/api/chatroom/notifications/${notifId}`, { method: "DELETE" }).catch(err => console.error("채팅방 알림 삭제 실패:", err));
 }
 
 /** 채팅방 전용 알림(입장/퇴장/경고/강퇴)을 모두 읽음 처리 (DB에도 반영)
@@ -165,7 +165,7 @@ function markChatRoomNotifsRead() {
     chatRoomNotifList.forEach(n => n.read = true);
     updateChatRoomNotifBadge();
     renderChatRoomNotifList();
-    fetch("/api/chatroom/notifications/read", { method: "POST" }).catch(err => console.error("채팅방 알림 읽음 처리 실패:", err));
+    csrfFetch("/api/chatroom/notifications/read", { method: "POST" }).catch(err => console.error("채팅방 알림 읽음 처리 실패:", err));
 }
 
 /** 채팅방 전용 알림 슬라이드 패널 열기 – 모두 읽음 처리 (DB에도 반영) */
@@ -195,7 +195,7 @@ function toggleChatRoomNotifPanel() {
  *    개별 삭제(✕)가 정확한 행을 지울 수 있다. 새로고침/재접속해도 유지됨. */
 async function loadChatRoomNotificationsFromServer() {
     try {
-        const response = await fetch("/api/chatroom/notifications");
+        const response = await csrfFetch("/api/chatroom/notifications");
         if (!response.ok) return;
         const list = await response.json();
         chatRoomNotifList = list.map(n => ({
@@ -222,7 +222,7 @@ async function giveWarningToMessage(chatMessageId) {
     if (!reason || !reason.trim()) return;
 
     try {
-        const response = await fetch(`/api/chatroom/${currentChatroomId}/warning`, {
+        const response = await csrfFetch(`/api/chatroom/${currentChatroomId}/warning`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ chatMessageId, reason: reason.trim() })
@@ -449,7 +449,7 @@ function markChatroomViewedNow(chatroomId) {
  */
 async function loadChatroomList(autoEnterMyRoom = true) {
     try {
-        const response = await fetch("/api/chatroom");
+        const response = await csrfFetch("/api/chatroom");
         if (!response.ok) return;
         const rooms = await response.json();
 
@@ -493,6 +493,15 @@ async function loadChatroomList(autoEnterMyRoom = true) {
 let isConnectingSocket = false;
 
 function initChatroomSocket() {
+	
+	const loginMemberId = Number(
+	    document.getElementById("currentMemberId")?.value || 0
+	);
+
+	if (!Number.isInteger(loginMemberId) || loginMemberId <= 0) {
+	    return null;
+	}
+	
     if (typeof SockJS === "undefined" || typeof Stomp === "undefined") {
         console.warn("SockJS/Stomp 라이브러리가 로드되지 않았습니다.");
         return null;
@@ -502,12 +511,31 @@ function initChatroomSocket() {
         return currentStompClient;
     }
 
+	// STOMP 연결에 사용할 CSRF 토큰 확인
+	const csrfElement = document.querySelector(
+	    "[data-csrf-token][data-csrf-header]"
+	);
+
+	const token = csrfElement?.dataset.csrfToken;
+	const header = csrfElement?.dataset.csrfHeader;
+
+	if (!token || !header) {
+	    console.error("CSRF 토큰을 확인할 수 없습니다.");
+	    return null;
+	}
+
+	const connectHeaders = {};
+	connectHeaders[header] = token;
+	
     isConnectingSocket = true;
-    const socket = new SockJS('/ws-connect');
+    /*const socket = new SockJS('/ws-connect');*/
+	const socket = new SockJS('/ws-connect', null, {
+	    transports: ['websocket']
+	});
     currentStompClient = Stomp.over(socket);
     currentStompClient.debug = null;
 
-    currentStompClient.connect({}, () => {
+    currentStompClient.connect(connectHeaders, () => {
         isConnectingSocket = false;
         currentStompClient.subscribe('/sub/chatroom-list', (message) => {
             const rooms = JSON.parse(message.body);
@@ -739,7 +767,7 @@ async function switchToChatroom(chatroomId, chatroomTitle) {
 
     // ★ 추가: 내 역할(방장/참여자) 조회 — 메시지 렌더링 시 경고 버튼 노출 여부 판단에 사용
     try {
-        const roleRes = await fetch(`/api/chatroom/${chatroomId}/role`);
+        const roleRes = await csrfFetch(`/api/chatroom/${chatroomId}/role`);
         if (roleRes.ok) {
             const roleData = await roleRes.json();
             currentChatroomRole = roleData.role || null;
@@ -753,7 +781,7 @@ async function switchToChatroom(chatroomId, chatroomTitle) {
 
     let latestMessageIdInRoom = null;
     try {
-        const response = await fetch(`/api/chatroom/${chatroomId}/messages`);
+        const response = await csrfFetch(`/api/chatroom/${chatroomId}/messages`);
         if (response.ok) {
             const messageList = await response.json();
             messageList.forEach(msg => appendChatMessage(msg, true));
@@ -843,7 +871,7 @@ async function enterChatroom(chatroomId, chatroomTitle) {
     let isNewJoin = false;
 
     try {
-        const response = await fetch(`/api/chatroom/${chatroomId}/enter`, {
+        const response = await csrfFetch(`/api/chatroom/${chatroomId}/enter`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' }
         });
@@ -906,7 +934,7 @@ async function enterChatroom(chatroomId, chatroomTitle) {
  *  채팅방 알림(예: "강제 삭제했습니다")까지 본인 것은 안읽음으로 남지 않도록 정리 */
 function clearChatUnreadAfterOwnAction() {
     resetChatUnreadBadge();
-    fetch("/api/chatroom/notifications/read", { method: "POST" })
+    csrfFetch("/api/chatroom/notifications/read", { method: "POST" })
         .then(() => loadChatRoomNotificationsFromServer())
         .catch(err => console.error("채팅방 알림 읽음 처리 실패:", err));
 }
@@ -927,7 +955,7 @@ async function leaveChatroom() {
     if (!confirm(confirmMsg)) return;
 
     try {
-        const response = await fetch(`/api/chatroom/${currentChatroomId}/leave`, {
+        const response = await csrfFetch(`/api/chatroom/${currentChatroomId}/leave`, {
             method: 'POST'
         });
         if (!response.ok) {
@@ -970,7 +998,7 @@ async function forceDeleteChatroom() {
     if (!confirm("이 채팅방을 강제로 삭제하시겠습니까?\n방에 있는 모든 참여자가 나가게 됩니다.")) return;
 
     try {
-        const response = await fetch(`/api/chatroom/${currentChatroomId}`, {
+        const response = await csrfFetch(`/api/chatroom/${currentChatroomId}`, {
             method: 'DELETE'
         });
         if (!response.ok) {
@@ -1034,7 +1062,7 @@ function initChatroomChat() {
 
             // ★ 3. 소켓 전송 (기존 로직)
             if (currentStompClient && currentStompClient.connected) {
-                const myId = Number(document.getElementById("currentMemberId")?.value || 1);
+                /*const myId = Number(document.getElementById("currentMemberId")?.value || 1);
                 const myName = document.getElementById("currentMemberName")?.value || "익명";
 
                 currentStompClient.send("/pub/chat/message", {}, JSON.stringify({
@@ -1042,7 +1070,11 @@ function initChatroomChat() {
                     memberId: myId,
                     memberName: myName,
                     chatMessageContent: text
-                }));
+                }));*/
+				currentStompClient.send("/pub/chat/message", {}, JSON.stringify({
+				    chatroomId: Number(currentChatroomId),
+				    chatMessageContent: text
+				}));
             } else {
                 console.warn("소켓이 연결되어 있지 않습니다.");
             }
@@ -1103,7 +1135,7 @@ function initChatroomChat() {
             chatRoomNotifList = [];
             updateChatRoomNotifBadge();
             renderChatRoomNotifList();
-            fetch("/api/chatroom/notifications", { method: "DELETE" }).catch(err => console.error("채팅방 알림 전체 삭제 실패:", err));
+            csrfFetch("/api/chatroom/notifications", { method: "DELETE" }).catch(err => console.error("채팅방 알림 전체 삭제 실패:", err));
         });
     }
     // ★ 채팅방 알림 개별 삭제(✕) 버튼: 목록이 매번 다시 그려지므로 위임 방식으로 처리
@@ -1170,7 +1202,7 @@ function initChatroomChat() {
 	            }
 
 	            try {
-	                const response = await fetch('/api/chatroom', {
+	                const response = await csrfFetch('/api/chatroom', {
 	                    method: 'POST',
 	                    headers: { 'Content-Type': 'application/json' },
 	                    body: JSON.stringify({ chatroomTitle: name, chatroomMaxMember: maxUsers })
@@ -1220,7 +1252,7 @@ async function refreshChatroomMembersBar() {
     if (!listEl) return;
 
     try {
-        const response = await fetch(`/api/chatroom/${currentChatroomId}/members`);
+        const response = await csrfFetch(`/api/chatroom/${currentChatroomId}/members`);
         if (!response.ok) return;
         const members = await response.json();
 
@@ -1301,7 +1333,7 @@ async function openRoomMembersPeekModal(chatroomId, anchorEl) {
     positionRoomMembersPeekModal(modal, anchorEl);
 
     try {
-        const response = await fetch(`/api/chatroom/${chatroomId}/members`);
+        const response = await csrfFetch(`/api/chatroom/${chatroomId}/members`);
         if (!response.ok) return;
         const members = await response.json();
 

@@ -24,7 +24,7 @@ function submitReportForm(btn) {
     alert('신고 사유를 구체적으로 입력해주세요.');
     return;
   }
-  fetch(`/api/qna/comments/${qnaCommentId}/report`, {
+  csrfFetch(`/api/qna/comments/${qnaCommentId}/report`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ qnaCommentReportReason: reason, qnaCommentReportContent: content })
@@ -59,7 +59,7 @@ function submitReportModal() {
     alert('신고 사유를 구체적으로 입력해주세요.');
     return;
   }
-  fetch(`/api/qna/${reportTargetQnaId}/report`, {
+  csrfFetch(`/api/qna/${reportTargetQnaId}/report`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ qnaReportReason: reason, qnaReportContent: content })
@@ -77,20 +77,20 @@ function submitReportModal() {
 
 // ---- 질문 삭제: confirm은 호출부(th:onclick)에서 이미 처리되어 여기선 바로 요청 ----
 function deleteQna(qnaId) {
-  fetch(`/api/qna/${qnaId}`, { method: 'DELETE' })
+  csrfFetch(`/api/qna/${qnaId}`, { method: 'DELETE' })
     .then(res => { if (res.ok) location.href = '/notice#qna'; else alert('삭제에 실패했습니다.'); });
 }
 
 // ---- 관리자 답변 삭제: confirm 후 DELETE 요청, 성공 시 페이지 새로고침 ----
 function deleteAnswer(qnaId, adminAnswerId) {
   if (!confirm('답변을 삭제하시겠습니까?')) return;
-  fetch(`/api/qna/${qnaId}/answer/${adminAnswerId}`, { method: 'DELETE' })
+  csrfFetch(`/api/qna/${qnaId}/answer/${adminAnswerId}`, { method: 'DELETE' })
     .then(res => { if (res.ok) location.reload(); });
 }
 
 // ---- 댓글 삭제: confirm은 호출부(th:onclick)에서 이미 처리되어 여기선 바로 요청. memberId는 서버가 세션에서 확인 ----
 function deleteComment(commentId) {
-  fetch(`/api/qna/comments/${commentId}`, { method: 'DELETE' })
+  csrfFetch(`/api/qna/comments/${commentId}`, { method: 'DELETE' })
     .then(res => { if (res.ok) location.reload(); else alert('삭제에 실패했습니다.'); });
 }
 
@@ -117,7 +117,7 @@ function saveUpdateComment(btn, commentId) {
   const item = btn.closest('.qna-comment-item');
   const content = item.querySelector('.qna-comment-update-input').value.trim();
   if (!content) { alert('댓글 내용을 입력해주세요.'); return; }
-  fetch(`/api/qna/comments/${commentId}`, {
+  csrfFetch(`/api/qna/comments/${commentId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ qnaCommentContent: content })
@@ -140,7 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 빈 내용 검증
     if (!content) { alert('댓글 내용을 입력해주세요.'); return; }
     // 댓글 등록 API 호출 (memberId는 서버에서 세션 기반으로 세팅되어야 함 - 현재 바디에는 포함 안 됨)
-    fetch(`/api/qna/${qnaId}/comments`, {
+    csrfFetch(`/api/qna/${qnaId}/comments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ qnaCommentContent: content })

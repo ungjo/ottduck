@@ -15,7 +15,7 @@ document.getElementById('qnaSubmitBtn').addEventListener('click', async () => {
 
   try {
     // [중요] 여기서 실제로 서버 API를 호출합니다.
-    const response = await fetch('/api/qna', {
+    const response = await csrfFetch('/api/qna', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

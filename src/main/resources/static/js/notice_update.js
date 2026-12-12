@@ -12,7 +12,7 @@ document.getElementById('noticeSaveBtn').addEventListener('click', () => {
 
   const noticeId = document.getElementById('noticeUpdateForm').dataset.noticeId;
 
-  fetch(`/api/notice/${noticeId}`, {
+  csrfFetch(`/api/notice/${noticeId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ noticeTitle: title, noticeContent: content })
