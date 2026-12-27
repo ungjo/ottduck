@@ -3,7 +3,7 @@
 
 <mapper namespace="com.ottduck.mapper.review.ReviewMapper">
 	<insert id="write" parameterType="com.ottduck.dto.review.ReviewDTO" useGeneratedKeys="true" keyProperty="reviewId">
-		INSERT INTO REVIEW(
+		INSERT INTO review(
 			MEMBER_ID, 
 			REVIEW_PLATFORM, 
 			REVIEW_RELATED, 

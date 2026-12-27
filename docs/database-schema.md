@@ -166,7 +166,7 @@ CREATE TABLE review_mapping (
     review_id INT NOT NULL,
     genre_category_id INT NOT NULL,
     PRIMARY KEY (review_id, genre_category_id),
-    CONSTRAINT fk_mapping_review FOREIGN KEY (review_id) REFERENCES REVIEW (review_id) ON DELETE CASCADE,
+    CONSTRAINT fk_mapping_review FOREIGN KEY (review_id) REFERENCES review (review_id) ON DELETE CASCADE,
     CONSTRAINT fk_review_genre FOREIGN KEY (genre_category_id) REFERENCES genre_category (genre_category_id)
 );
 
