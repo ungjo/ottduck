@@ -34,6 +34,11 @@ public class ReviewDraftController {
 	    draftDTO.setMemberId(memberId);
 
 	    String result = draftService.saveOrUpdateDraft(draftDTO);
+	    
+	    // 수정할 임시저장 글이 존재하지 않는 경우 404 반환
+	    if ("DRAFT_NOT_FOUND".equals(result)) {
+	    	return ResponseEntity.status(404).body(result);
+	    }
 
 	    return ResponseEntity.ok(result);
 	}
@@ -54,12 +59,23 @@ public class ReviewDraftController {
 	// 3. 임시저장 상세 조회 (불러오기)
 	@GetMapping("/review/draft/detail/{draftId}")
 	public ResponseEntity<?> getDraftDetail(@PathVariable("draftId") int draftId, HttpSession session) {
+		
 		MemberDTO loginMember = (MemberDTO) session.getAttribute("loginMember");
 		if (loginMember == null) {
 			return ResponseEntity.status(401).body("UNAUTHORIZED");
 		}
+		
+		// 로그인한 회원의 번호 가져오기
+		int memberId = loginMember.getMemberId();
 
-		ReviewDraftDTO draft = draftService.getDraftDetail(draftId);
+		// 임시저장 글 번호와 로그인한 회원 번호를 함께 전달
+		ReviewDraftDTO draft = draftService.getDraftDetail(draftId, memberId);
+		
+		// 본인의 임시저장 글이 아니거나 존재하지 않는 경우
+		if(draft == null) {
+			return ResponseEntity.notFound().build();
+		}
+		
 		return ResponseEntity.ok(draft);
 	}
 
@@ -71,11 +87,18 @@ public class ReviewDraftController {
 	        return ResponseEntity.status(401).body("UNAUTHORIZED");
 	    }
 
-	    boolean isDeleted = draftService.deleteDraft(draftId);
+	    // 로그인한 회원의 번호 가져오기
+	    int memberId = loginMember.getMemberId();
+	    
+	    // 임시저장 글 번호와 로그인한 회원 번호를 함께 전달
+	    boolean isDeleted = draftService.deleteDraft(draftId, memberId);
+	    
+	    // 삭제 결과 확인
 	    if (isDeleted) {
 	        return ResponseEntity.ok("SUCCESS");
-	    } else {
-	        return ResponseEntity.status(500).body("FAIL");
+	    } else {	    	
+	    	// 해당 임시저장 글을 찾지 못했다는 404코드를 반환. Error404 : 요청한 데이터를 찾을 수 없음.
+	    	return ResponseEntity.notFound().build();
 	    }
 	}
 }

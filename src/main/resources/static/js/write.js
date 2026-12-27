@@ -237,8 +237,38 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 const resText = await response.text();
+				
+				// 기존 임시저장 글이 존재하지 않는 경우
+				if(response.status === 404 && resText === 'DRAFT_NOT_FOUND'){
+					
+					// 현재 편집 중인 임시저장 글 번호를 초기화
+					if(draftIdInput && draftIdInput.value === String(draftId)){
+						draftIdInput.value = '0';
+						
+						// 기존 임시저장 완료 표시 초기화
+						const hint = document.getElementById('autosaveHint');
+						
+						if(hint){
+							hint.textContent = '저장되지 않음';
+							hint.classList.remove('saved');
+						}
+						
+						alert('기존 임시글을 찾을 수 없습니다.\n다시 임시저장을 누르면 새 글로 저장됩니다.');
+					}
+					
+					// 임시저장 목록 갱신
+					fetchDraftList();
+					return;
+				}
 
                 if (response.ok) {
+					
+					// 서버 응답을 기다리는 동안 다른 임시저장 글을 불러온 경우
+					if(draftIdInput && draftIdInput.value !== String(draftId)){
+						fetchDraftList();
+						return;
+					}
+					
                     if (resText === 'MAX_LIMIT_EXCEEDED') {
                         alert('임시저장은 최대 5개까지만 가능합니다.\n기존 임시저장 글을 삭제 후 다시 시도해주세요.');
                         return;
@@ -281,14 +311,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // 1. 임시저장 목록 서버에서 조회해 오기
-function fetchDraftList() {
+function fetchDraftList() {	// 서버에서 최신 목록 조회
     csrfFetch('/review/draft/list')
         .then(response => {
             if (!response.ok) throw new Error('목록 조회 실패');
             return response.json();
         })
         .then(drafts => {
-            renderDraftList(drafts);
+            renderDraftList(drafts);	// 조회한 목록을 HTML에 출력
         })
         .catch(error => {
             console.error('Draft list fetch error:', error);
@@ -374,7 +404,7 @@ function renderDraftList(drafts) {
 }
 
 // 3. 불러오기 버튼 처리
-function loadDraft(draftId) {
+function loadDraft(draftId) {	// 특정 임시저장 글을 작성 화면에 불러오기
     csrfFetch(`/review/draft/detail/${draftId}`)
         .then(response => {
             if (!response.ok) throw new Error('임시저장 조회 실패');

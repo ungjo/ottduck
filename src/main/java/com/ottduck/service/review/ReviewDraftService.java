@@ -17,18 +17,28 @@ public class ReviewDraftService {
 
 	@Transactional
 	public String saveOrUpdateDraft(ReviewDraftDTO draftDTO) {
-		// 신규 임시저장(id가 0)일 때만 최대 5개 개수 제한 검사
+		// 신규 임시저장인 경우
 		if (draftDTO.getReviewDraftId() == 0) {
 			int currentCount = reviewDraftMapper.countDraftByMemberId(draftDTO.getMemberId());
+			
+			// 최대 5개 제한
 			if (currentCount >= 5) {
 				return "MAX_LIMIT_EXCEEDED";
 			}
 			// 신규 저장 (INSERT)
 			reviewDraftMapper.insertDraft(draftDTO);
 		} else {
-			// 2. 이미 등록된 임시저장글 수정 시 UPDATE 처리
-			reviewDraftMapper.updateDraft(draftDTO);
+			
+			// 기존 임시저장 글 수정 후 처리된 행의 개수를 반환받음
+			int updatedCount = reviewDraftMapper.updateDraft(draftDTO);
+			
+			// 수정할 수 있는 임시저장 글이 없는 경우
+			if (updatedCount == 0) {
+				return "DRAFT_NOT_FOUND";
+			}
 		}
+		
+		// 정상 저장된 임시저장 글 번호 반환
 		return String.valueOf(draftDTO.getReviewDraftId());
 	}
 	
@@ -41,11 +51,13 @@ public class ReviewDraftService {
         return reviewDraftMapper.selectDraftListByMemberId(memberId);
     }
 
-	public ReviewDraftDTO getDraftDetail(int reviewDraftId) {
-        return reviewDraftMapper.selectDraftById(reviewDraftId);
+	// 임시저장 글 번호와 로그인한 회원 번호를 이용하여 상세 조회
+	public ReviewDraftDTO getDraftDetail(int reviewDraftId, int memberId) {
+        return reviewDraftMapper.selectDraftById(reviewDraftId, memberId);
     }
 
-	public boolean deleteDraft(int reviewDraftId) {
-        return reviewDraftMapper.deleteDraftById(reviewDraftId) > 0;
+	public boolean deleteDraft(int reviewDraftId, int memberId) {
+		// 삭제된 행의 개수 반환 받은 후 1개 이상인지 확인. '1>0'이 되면 true가 되서 controller의 'isDeleted'변수에 true가 대입됨.
+		return reviewDraftMapper.deleteDraftById(reviewDraftId, memberId) > 0;
     }
 }

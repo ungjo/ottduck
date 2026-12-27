@@ -115,9 +115,12 @@ public class ReviewController {
 		// 게시글 저장
 		reviewService.write(reviewDTO, genreCategoryIds);
 
-		// 게시글 등록 성공 시 관련 임시저장글 자동 삭제
+		// 게시글 등록 성공 시 로그인한 회원의 임시저장 글만 자동 삭제
 		if(reviewDraftId > 0) {
-			reviewDraftService.deleteDraft(reviewDraftId);
+			reviewDraftService.deleteDraft(
+				reviewDraftId,
+				loginMember.getMemberId()
+			);
 		}
 
 		// 저장 완료 후 메인 화면으로 이동

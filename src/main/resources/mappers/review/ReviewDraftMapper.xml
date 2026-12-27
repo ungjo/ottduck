@@ -8,39 +8,43 @@
 		FROM review_draft
 		WHERE member_id = #{memberId}
 	</select>
-	
+
 	<!-- 2. 신규 임시저장 (INSERT) - PK(reviewDraftId) 자동 채움 -->
-	<insert id="insertDraft" parameterType="com.ottduck.dto.review.ReviewDraftDTO" useGeneratedKeys="true" keyProperty="reviewDraftId">
+	<insert id="insertDraft"
+		parameterType="com.ottduck.dto.review.ReviewDraftDTO"
+		useGeneratedKeys="true" keyProperty="reviewDraftId">
 		INSERT INTO review_draft (
-			member_id,
-			review_draft_title,
-			review_draft_content,
-			review_draft_saved_at,
-			review_draft_related
+		member_id,
+		review_draft_title,
+		review_draft_content,
+		review_draft_saved_at,
+		review_draft_related
 		) VALUES (
-			#{memberId},
-			#{reviewDraftTitle},
-			#{reviewDraftContent},
-			NOW(),
-			#{reviewDraftRelated}
+		#{memberId},
+		#{reviewDraftTitle},
+		#{reviewDraftContent},
+		NOW(),
+		#{reviewDraftRelated}
 		)
 	</insert>
-	
+
 	<!--기존 임시저장 덮어쓰기-->
-	<update id="updateDraft" parameterType="com.ottduck.dto.review.ReviewDraftDTO">
+	<update id="updateDraft"
+		parameterType="com.ottduck.dto.review.ReviewDraftDTO">
 		UPDATE review_draft
 		SET review_draft_title = #{reviewDraftTitle},
-			review_draft_content = #{reviewDraftContent},
-			review_draft_related = #{reviewDraftRelated},
-			review_draft_saved_at = NOW()
+		review_draft_content = #{reviewDraftContent},
+		review_draft_related = #{reviewDraftRelated},
+		review_draft_saved_at = NOW()
 		WHERE review_draft_id = #{reviewDraftId}
-			AND member_id = #{memberId}
+		AND member_id = #{memberId}
 	</update>
-	
 
-	<!-- 4. 특정 임시저장 단건 상세 조회 -->
-	<select id="selectDraftById" parameterType="int" resultType="com.ottduck.dto.review.ReviewDraftDTO">
-		SELECT 
+
+	<!-- 임시저장 글 번호와 로그인한 회원 번호가 모두 일치하는 글만 조회 -->
+	<select id="selectDraftById"
+			resultType="com.ottduck.dto.review.ReviewDraftDTO">
+		SELECT
 			review_draft_id AS reviewDraftId,
 			member_id AS memberId,
 			review_draft_title AS reviewDraftTitle,
@@ -49,11 +53,13 @@
 			review_draft_related AS reviewDraftRelated
 		FROM review_draft
 		WHERE review_draft_id = #{reviewDraftId}
+			AND member_id = #{memberId}
 	</select>
 
 	<!-- 5. 특정 회원의 임시저장 목록 전체 조회 (최신순 정렬 추가) -->
-	<select id="selectDraftListByMemberId" parameterType="int" resultType="com.ottduck.dto.review.ReviewDraftDTO">
-		SELECT 
+	<select id="selectDraftListByMemberId" parameterType="int"
+		resultType="com.ottduck.dto.review.ReviewDraftDTO">
+		SELECT
 			review_draft_id AS reviewDraftId,
 			member_id AS memberId,
 			review_draft_title AS reviewDraftTitle,
@@ -64,11 +70,12 @@
 		WHERE member_id = #{memberId}
 		ORDER BY review_draft_saved_at DESC
 	</select>
-	
+
 	<!--6. 특정 임시저장 개별 삭제-->
-	<delete id="deleteDraftById" parameterType="int">
+	<delete id="deleteDraftById">
 		DELETE FROM review_draft
 		WHERE review_draft_id = #{reviewDraftId}
+			AND member_id = #{memberId}
 	</delete>
 
 </mapper>
