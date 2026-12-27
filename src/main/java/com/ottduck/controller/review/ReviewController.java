@@ -44,6 +44,14 @@ import jakarta.servlet.http.HttpSession;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 
+import java.io.InputStream;
+import java.util.Iterator;
+import java.util.Locale;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+
 @Controller
 @RequiredArgsConstructor
 public class ReviewController {
@@ -72,7 +80,9 @@ public class ReviewController {
 
 		// 금칙어 포함으로 등록이 막혀 되돌아온 경우 안내 문구 표시
 		if("badword".equals(error)) {
-			model.addAttribute("badWordError", "금칙어가 포함되어 있어 등록할 수 없습니다. 내용을 수정한 후 다시 시도해주세요.");
+			model.addAttribute("formError", "금칙어가 포함되어 있어 등록할 수 없습니다. 내용을 수정한 후 다시 시도해주세요.");
+		} else if ("image".equals(error)) {
+			model.addAttribute("formError", "1,600만 픽셀 이하의 정상적인 JPG, JPEG, PNG 이미지만 업로드할 수 있습니다.");
 		}
 
 		return "review/write";
@@ -109,6 +119,12 @@ public class ReviewController {
 		if(reviewDTO.getImgFile() != null && !reviewDTO.getImgFile().isEmpty()) {
 			// 파일 저장 후 DB에 저장할 파일명을 reviewDTO에 세팅
 			String savedFileName = saveFile(reviewDTO.getImgFile());
+			
+			// 이미지 검증 실패 시 게시글 등록 중단
+			if(savedFileName == null) {
+				return "redirect:/review/write?error=image";
+			}
+			
 			reviewDTO.setReviewImg(savedFileName);
 		}
 
@@ -188,7 +204,9 @@ public class ReviewController {
 
 		// 금칙어 포함으로 수정이 막혀 되돌아온 경우 안내 문구 표시
 		if ("badword".equals(error)) {
-			model.addAttribute("badWordError", "금칙어가 포함되어 있어 수정할 수 없습니다. 내용을 수정한 후 다시 시도해주세요.");
+			model.addAttribute("formError", "금칙어가 포함되어 있어 수정할 수 없습니다. 내용을 수정한 후 다시 시도해주세요.");
+		} else if ("image".equals(error)) {
+			model.addAttribute("formError", "1,600만 픽셀 이하의 정상적인 JPG, JPEG, PNG 이미지만 업로드할 수 있습니다.");
 		}
 
 		return "review/update";
@@ -206,7 +224,15 @@ public class ReviewController {
 
 		if (reviewDTO.getImgFile() != null && !reviewDTO.getImgFile().isEmpty()) {
 			// 새 이미지를 첨부한 경우에만 저장하고 교체 (미첨부 시 ReviewService에서 기존 이미지 유지)
-			reviewDTO.setReviewImg(saveFile(reviewDTO.getImgFile()));
+			String savedFileName = saveFile(reviewDTO.getImgFile());
+			
+			// 이미지 검증 실패 시 게시글 수정 중단
+			if(savedFileName == null) {
+				return "redirect:/review/"+reviewId+"/update?error=image";
+			}
+			
+			reviewDTO.setReviewImg(savedFileName);
+			
 		}
 
 		try {
@@ -310,9 +336,73 @@ public class ReviewController {
 		return viewedReviewIds.add(reviewId);
 	}
 
+	// 업로드 이미지의 확장자와 실제 파일 내용 검증
+	private boolean isValidImage(MultipartFile file) {
+		String originalName = file.getOriginalFilename();
+		
+		// 파일이 없는 경우
+		if(originalName == null || originalName.isBlank()) {
+			return false;
+		}
+		
+		// 확장자가 없는 경우
+		int dotIndex = originalName.lastIndexOf(".");
+		if (dotIndex <= 0) {
+			return false;
+		}
+		
+		// 확장자를 추출하고 소문자로 변환
+		String ext = originalName.substring(dotIndex + 1).toLowerCase(Locale.ROOT);
+		
+		// 허용된 확장자인지 확인
+		if(!Set.of("jpg", "jpeg", "png").contains(ext)) {
+			return false;
+		}
+		
+		// 실제 파일 내용이 해당 이미지 형식인지 확인
+		try(InputStream input = file.getInputStream();
+				ImageInputStream imageInput = ImageIO.createImageInputStream(input)){
+			
+			if(imageInput == null) {
+				return false;
+			}
+			
+			Iterator<ImageReader> readers = ImageIO.getImageReadersBySuffix(ext);
+			
+			if(!readers.hasNext()) {
+				return false;
+			}
+			
+			ImageReader reader = readers.next();
+			
+			try {
+				reader.setInput(imageInput);
+				
+				// 과도하게 큰 이미지로 인한 메모리 사용 방지
+				long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+				
+				if(pixels > 16_000_000L) {
+					return false;
+				}
+				
+				return reader.read(0) != null;
+			}finally {
+				reader.dispose();
+			}
+		}catch(IOException e) {
+			return false;
+		}
+	}
+	
 //	----- 파일 저장 메서드 -----
 //	반환값 : DB에 저장할 새 파일명(UUID기반)
 	private String saveFile(MultipartFile file) throws IOException{
+		
+		// 이미지 검증 실패 시 파일 저장 중단
+		if(!isValidImage(file)) {
+			return null;
+		}
+		
 //		(1) 원본 파일명에서 확장자 추출
 //		getOriginalFilename() : 사용자 PC에서 원본 파일명을 반환
 //					ex) "pizza.jpg"
