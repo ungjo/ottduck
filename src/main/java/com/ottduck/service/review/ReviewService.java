@@ -25,6 +25,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 public class ReviewService {
@@ -46,6 +48,50 @@ public class ReviewService {
 	private final PointService pointService;
 	private final BadWordService badWordService;
 	private final NotificationsService notificationsService;
+	
+	// 게시글 작성 및 수정 시 입력값 유효성 검사
+	public String validateReviewForm(ReviewDTO reviewDTO) {
+		
+		String title = reviewDTO.getReviewTitle();
+		String content = reviewDTO.getReviewContent();
+		String related = reviewDTO.getReviewRelated();
+		String platform = reviewDTO.getReviewPlatform();
+		Double rating = reviewDTO.getReviewRating();
+		
+		// 제목 검증
+		if(title == null || title.isBlank()) {
+			return "제목을 입력해주세요.";
+		}
+		
+		if(title.length() > 200) {
+			return "제목은 200자 이하로 입력해주세요.";
+		}
+		
+		// 본문 검증
+		if(content == null || content.isBlank()) {
+			return "본문을 입력해주세요.";
+		}
+		
+		// 관련 작품 검증 (선택 입력)
+		if(related != null && related.length() > 50) {
+			return "관련 작품명은 50자 이하로 입력해주세요.";
+		}
+		
+		// 플랫폼 검증
+		if(platform == null ||
+				!Set.of("넷플릭스", "티빙", "디즈니+", "기타").contains(platform)) {
+			return "올바른 플랫폼을 선택해주세요.";
+		}
+		
+		// 별점 검증
+		if(rating != null &&
+				(rating < 0 || rating > 5 || rating % 0.5 != 0)) {
+			return "별점은 0~5점 사이에서 0.5점 단위로 선택해주세요.";
+		}
+		
+		// 모든 검증 통과
+		return null;
+	}
 
 //	1) 게시글 저장
 	@Transactional

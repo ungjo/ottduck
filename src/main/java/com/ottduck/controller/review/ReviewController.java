@@ -52,6 +52,8 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
 @Controller
 @RequiredArgsConstructor
 public class ReviewController {
@@ -93,7 +95,7 @@ public class ReviewController {
 	public String write(ReviewDTO reviewDTO, HttpSession session,
 			@RequestParam(value="genreCategoryIds", required=false) List<Integer> genreCategoryIds, 
 			@RequestParam(value="reviewDraftId", defaultValue="0") int reviewDraftId, 
-			Model model) throws IOException {
+			RedirectAttributes redirectAttributes) throws IOException {
 		
 		// 로그인 여부 확인
 		if(session.getAttribute("loginMember") == null) {
@@ -105,7 +107,15 @@ public class ReviewController {
 		
 		// ReviewDTO에 작성자 번호(memberId) 설정
 		reviewDTO.setMemberId(loginMember.getMemberId());
-
+		
+		// 게시글 입력값 유효성 검사
+		String errorMessage = reviewService.validateReviewForm(reviewDTO);
+		
+		if(errorMessage != null) {
+			redirectAttributes.addFlashAttribute("formError", errorMessage);
+			return "redirect:/review/write";
+		}
+		
 		try {
 			// 금칙어 포함 여부를 파일 저장 전에 먼저 검사해서 불필요한 업로드를 막음 (제목/본문/관련 작품 모두 검사)
 			badWordService.validateContent(reviewDTO.getReviewTitle());
@@ -215,12 +225,20 @@ public class ReviewController {
 	// 5) 게시글 수정 처리 - 작성자 본인만 가능 (검증은 ReviewService에서)
 	@PostMapping("/review/{reviewId}/update")
 	public String update(@PathVariable("reviewId") int reviewId, ReviewDTO reviewDTO, HttpSession session,
-			@RequestParam(value="genreCategoryIds", required=false) List<Integer> genreCategoryIds) throws IOException {
+			@RequestParam(value="genreCategoryIds", required=false) List<Integer> genreCategoryIds, RedirectAttributes redirectAttributes) throws IOException {
 		MemberDTO loginMember = (MemberDTO) session.getAttribute("loginMember");
 		if (loginMember == null) {
 			return "redirect:/login";
 		}
 		reviewDTO.setReviewId(reviewId);
+		
+		// 게시글 입력값 유효성 검사
+		String errorMessage = reviewService.validateReviewForm(reviewDTO);
+		
+		if(errorMessage != null) {
+			redirectAttributes.addFlashAttribute("formError", errorMessage);
+			return "redirect:/review/"+reviewId+"/update";
+		}
 
 		if (reviewDTO.getImgFile() != null && !reviewDTO.getImgFile().isEmpty()) {
 			// 새 이미지를 첨부한 경우에만 저장하고 교체 (미첨부 시 ReviewService에서 기존 이미지 유지)
