@@ -156,12 +156,16 @@ public class ReviewController {
 	// 3) 게시글 상세보기
 	@GetMapping("/review/{reviewId}")
 	public String detail(@PathVariable("reviewId") int reviewId, Model model, HttpSession session) {
-		// 같은 세션에서 이미 조회한 게시글이면 조회수를 다시 올리지 않음 (F5 새로고침 등)
-//		boolean increaseHit = isFirstViewInSession(session, reviewId);
+		
 		ReviewDTO review = reviewService.findById(reviewId);
+		
+		// 같은 세션에서 최초로 조회하는 게시글인 경우에만 조회수 증가
+		if(isFirstViewInSession(session, reviewId)) {
+			reviewService.increaseHit(review, reviewId);
+		}
+		
+		// 조회 결과를 화면에 전달
 		model.addAttribute("review", review);
-//		조회수 증가
-		reviewService.increaseHit(review, reviewId);
 
 		// 좋아요/북마크 버튼 초기 상태(로그인 상태일 때만 의미가 있음)
 		MemberDTO loginMember = (MemberDTO) session.getAttribute("loginMember");
@@ -346,12 +350,13 @@ public class ReviewController {
 	// 세션에 이 게시글을 조회한 이력이 있는지 확인
 	@SuppressWarnings("unchecked")
 	private boolean isFirstViewInSession(HttpSession session, int reviewId) {
+		// Set : 중복된 값을 저장하지 않는 자료구조, HashSet : Set을 구현한 클래스 
 		Set<Integer> viewedReviewIds = (Set<Integer>) session.getAttribute("viewedReviewIds");
 		if (viewedReviewIds == null) {
 			viewedReviewIds = new HashSet<>();
 			session.setAttribute("viewedReviewIds", viewedReviewIds);
 		}
-		return viewedReviewIds.add(reviewId);
+		return viewedReviewIds.add(reviewId);	// 중복된 값이 들어오면 false 반환, 새로운 값이 들어와서 추가되면 true 반환
 	}
 
 	// 업로드 이미지의 확장자와 실제 파일 내용 검증
