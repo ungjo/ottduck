@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ottduck.dto.member.MemberDTO;
 import com.ottduck.dto.review.ReviewDraftDTO;
+import com.ottduck.dto.review.ReviewDraftSaveRequest;
 import com.ottduck.service.review.ReviewDraftService;
 
 import jakarta.servlet.http.HttpSession;
@@ -23,15 +24,22 @@ public class ReviewDraftController {
 	
 	private final ReviewDraftService draftService;
 	
+	/** 로그인한 회원의 임시글을 새로 저장하거나 수정한다. */
 	@PostMapping("/review/draft/save")
-	public ResponseEntity<String> saveDraft(@RequestBody ReviewDraftDTO draftDTO, HttpSession session){	//@RequestBody가 빠져있어서 js로부터 오는 raw JSON바디를 Spring이 파싱할 수 없음. 그래서 계속 새롭게 임시저장이 되었던 것.
+	public ResponseEntity<String> saveDraft(@RequestBody ReviewDraftSaveRequest request, HttpSession session) {
 	    MemberDTO loginMember = (MemberDTO) session.getAttribute("loginMember");
 	    if (loginMember == null) {
 	        return ResponseEntity.status(401).body("UNAUTHORIZED");
 	    }
 
-	    int memberId = (int) loginMember.getMemberId();
-	    draftDTO.setMemberId(memberId);
+	    // 임시글의 작성자는 로그인 세션에서만 가져온다.
+	    ReviewDraftDTO draftDTO = ReviewDraftDTO.builder()
+	            .reviewDraftId(request.getReviewDraftId())
+	            .memberId(loginMember.getMemberId())
+	            .reviewDraftTitle(request.getReviewDraftTitle())
+	            .reviewDraftContent(request.getReviewDraftContent())
+	            .reviewDraftRelated(request.getReviewDraftRelated())
+	            .build();
 
 	    String result = draftService.saveOrUpdateDraft(draftDTO);
 	    
