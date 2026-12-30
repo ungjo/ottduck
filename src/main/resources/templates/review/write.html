@@ -41,11 +41,11 @@
 					<button type="button" class="taste-btn box" id="tasteBtn"><span>❤️ 관련 장르</span></button>
 				</div>
 
-				<!-- 금칙어 안내 배너: 등록 거부 시 작성 중이던 내용이 사라진다는 점을 미리 안내 -->
+				<!-- 금칙어 및 이미지 재첨부 안내 -->
 				<div
 					style="display:flex;align-items:flex-start;gap:8px;background:rgba(230,57,70,0.12);border:1px solid var(--danger);color:var(--danger);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.6;margin:16px 0">
 					<span style="flex-shrink:0">⚠</span>
-					<span>금칙어(비속어)가 포함되어 있으면 등록이 거부됩니다. 등록이 거부되면 작성 중이던 내용이 사라지니, 등록 전 다시 한 번 확인해주세요.</span>
+					<span>금칙어(비속어)가 포함되어 있으면 등록이 거부됩니다. 등록에 실패한 경우 이미지는 다시 첨부해주세요.</span>
 				</div>
 
 				<!--
@@ -56,8 +56,10 @@
 				<form id="reviewForm" th:action="@{/review/write}" method="post" enctype="multipart/form-data">
 					<!--임시저장 ID를 저장할 hidden input (기본값 0)-->
 					<!-- id와 name 속성이 둘 다 명시되어 있어야 스크립트와 컨트롤러 모두 정상적으로 읽습니다 -->
-					<input type="hidden" id="review_draft_id" name="reviewDraftId" value="0" />
-
+					<input type="hidden" id="review_draft_id" name="reviewDraftId" th:value="${reviewDraftId ?: 0}" />
+					<!-- 등록 실패 시 선택했던 장르 유지 -->
+					<input type="hidden" th:each="genreId : ${selectedGenreIds}" name="genreCategoryIds" th:value="${genreId}">
+					
 					<!-- 금칙어 포함으로 등록이 막혀 되돌아온 경우에만 표시 -->
 					<div th:if="${formError}" th:text="${formError}"
 						style="background:rgba(230,57,70,0.12);border:1px solid var(--danger);color:var(--danger);padding:10px 14px;border-radius:8px;margin-bottom:16px">
@@ -66,17 +68,19 @@
 					<div class="form-row">
 						<label>플랫폼</label>
 						<select id="review_platform" name="reviewPlatform">
-							<option>넷플릭스</option>
-							<option>티빙</option>
-							<option>디즈니+</option>
-							<option>기타</option>
+							<option th:selected="${reviewInput?.reviewPlatform == '넷플릭스'}">넷플릭스</option>
+							<option th:selected="${reviewInput?.reviewPlatform == '티빙'}">티빙</option>
+							<option th:selected="${reviewInput?.reviewPlatform == '디즈니+'}">디즈니+</option>
+							<option th:selected="${reviewInput?.reviewPlatform == '기타'}">기타</option>
 						</select>
 					</div>
 
 					<!-- 제목 작성 영역 -->
 					<div class="form-row">
 						<label>제목</label>
-						<input type="text" id="review_title" name="reviewTitle" placeholder="제목을 입력하세요" />
+						<input type="text" id="review_title" name="reviewTitle"
+								th:value="${reviewInput?.reviewTitle}"
+								placeholder="제목을 입력하세요" />
 					</div>
 
 					<!-- 별점 수정(웅조) -->
@@ -105,7 +109,7 @@
 							</div>
 						</div>
 						<!-- 별점값 js에서 클릭시 value를 업데이트 -->
-						<input type="hidden" name="reviewRating" value="4">
+						<input type="hidden" name="reviewRating" th:value="${reviewInput?.reviewRating?:4}">
 						<div class="text-muted text-sm mt-8">별을 클릭해서 별점을 선택하세요 (1~5점)</div>
 					</div>
 
@@ -123,13 +127,16 @@
 					<!-- 본문 내용 작성 -->
 					<div class="form-row">
 						<label>본문</label>
-						<textarea id="review_content" name="reviewContent" placeholder="리뷰 내용을 입력하세요"></textarea>
+						<textarea id="review_content" name="reviewContent"
+									th:text="${reviewInput?.reviewContent}"
+									placeholder="리뷰 내용을 입력하세요"></textarea>
 						<div class="hint-line">※ 등록된 내용은 비속어 필터링이 자동 적용됩니다.</div>
 					</div>
 
 					<div class="form-row">
 						<label>관련작품</label>
 						<input type="text" id="review_related" name="reviewRelated"
+							th:value="${reviewInput?.reviewRelated}"
 							placeholder="관련 작품명을 입력하세요 (예: 오징어게임 3)" />
 					</div>
 
@@ -204,6 +211,7 @@
 			<p class="genre-sub">관심 있는 장르를 선택해주세요 (최대 3개)</p>
 			<div class="genre-grid" id="genreGrid">
 				<button type="button" class="genre-chip" th:each="genre : ${genres}"
+					th:classappend="${selectedGenreIds != null and selectedGenreIds.contains(genre.genreCategoryId)} ? 'selected' : ''"
 					th:attr="data-genre-id=${genre.genreCategoryId}">
 					<span th:text="${genre.genreCategoryName}"></span> <span class="chip-check">✓</span>
 				</button>

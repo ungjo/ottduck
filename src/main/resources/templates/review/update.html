@@ -57,22 +57,22 @@
     -->
     <form id="reviewUpdateForm" th:action="@{'/review/' + ${review.reviewId} + '/update'}" method="post" enctype="multipart/form-data">
       <!-- 이미 선택돼있던 장르(장르 모달을 열지 않고 바로 "수정 완료"를 눌러도 기존 장르가 유지되도록 미리 렌더링) -->
-      <input type="hidden" th:each="genre : ${review.genreList}" name="genreCategoryIds" th:value="${genre.genreCategoryId}" />
+      <input type="hidden" th:each="genreId : ${selectedGenreIds}" name="genreCategoryIds" th:value="${genreId}" />
 
       <div class="form-row">
         <label>플랫폼</label>
         <select id="review_platform" name="reviewPlatform">
-          <option th:selected="${review.reviewPlatform == '넷플릭스'}">넷플릭스</option>
-          <option th:selected="${review.reviewPlatform == '티빙'}">티빙</option>
-          <option th:selected="${review.reviewPlatform == '디즈니+'}">디즈니+</option>
-          <option th:selected="${review.reviewPlatform == '기타'}">기타</option>
+          <option th:selected="${reviewInput.reviewPlatform == '넷플릭스'}">넷플릭스</option>
+          <option th:selected="${reviewInput.reviewPlatform == '티빙'}">티빙</option>
+          <option th:selected="${reviewInput.reviewPlatform == '디즈니+'}">디즈니+</option>
+          <option th:selected="${reviewInput.reviewPlatform == '기타'}">기타</option>
         </select>
       </div>
 
       <!-- 제목 작성 영역 -->
       <div class="form-row">
         <label>제목</label>
-        <input type="text" id="review_title" name="reviewTitle" th:value="${review.reviewTitle}" />
+        <input type="text" id="review_title" name="reviewTitle" th:value="${reviewInput.reviewTitle}" />
       </div>
 
       <!-- 별점 -->
@@ -101,7 +101,7 @@
           </div>
         </div>
         <!-- 별점값 js에서 클릭시 value를 업데이트 -->
-        <input type="hidden" name="reviewRating" th:value="${review.reviewRating ?: 0}">
+        <input type="hidden" name="reviewRating" th:value="${reviewInput.reviewRating ?: 0}">
         <div class="text-muted text-sm mt-8">별을 클릭해서 별점을 선택하세요 (1~5점)</div>
       </div>
 
@@ -119,13 +119,13 @@
 
       <div class="form-row">
         <label>본문</label>
-        <textarea id="review_content" name="reviewContent" th:text="${review.reviewContent}"></textarea>
+        <textarea id="review_content" name="reviewContent" th:text="${reviewInput.reviewContent}"></textarea>
         <div class="hint-line">※ 수정된 내용은 비속어 필터링이 자동 재적용됩니다.</div>
       </div>
 
       <div class="form-row">
         <label>관련작품</label>
-        <input type="text" id="review_related" name="reviewRelated" th:value="${review.reviewRelated}" />
+        <input type="text" id="review_related" name="reviewRelated" th:value="${reviewInput.reviewRelated}" />
       </div>
 
       <div class="edit-toolbar">

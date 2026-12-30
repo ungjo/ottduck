@@ -113,6 +113,10 @@ public class ReviewController {
 		
 		if(errorMessage != null) {
 			redirectAttributes.addFlashAttribute("formError", errorMessage);
+			
+			// 작성 중이던 입력값 유지
+			keepReviewInput(reviewDTO, genreCategoryIds, reviewDraftId, redirectAttributes);
+			
 			return "redirect:/review/write";
 		}
 		
@@ -122,7 +126,10 @@ public class ReviewController {
 			badWordService.validateContent(reviewDTO.getReviewContent());
 			badWordService.validateContent(reviewDTO.getReviewRelated());
 		} catch (BadWordDetectedException e) {
-			// 글쓰기 폼으로 되돌아가서 안내 문구를 보여줌 (작성 중이던 내용은 유지되지 않음)
+			// 금칙어 포함 시 작성 중이던 입력값 유지
+			keepReviewInput(reviewDTO, genreCategoryIds, reviewDraftId, redirectAttributes);
+			
+			// 글쓰기 폼으로 되돌아가서 안내 문구를 보여줌
 			return "redirect:/review/write?error=badword";
 		}
 
@@ -130,8 +137,10 @@ public class ReviewController {
 			// 파일 저장 후 DB에 저장할 파일명을 reviewDTO에 세팅
 			String savedFileName = saveFile(reviewDTO.getImgFile());
 			
-			// 이미지 검증 실패 시 게시글 등록 중단
+			// 이미지 검증 실패 시 작성 중이던 입력값 유지
 			if(savedFileName == null) {
+				keepReviewInput(reviewDTO, genreCategoryIds, reviewDraftId, redirectAttributes);
+				
 				return "redirect:/review/write?error=image";
 			}
 			
@@ -152,6 +161,32 @@ public class ReviewController {
 		// 저장 완료 후 메인 화면으로 이동
 		return "redirect:/";
 	}
+	
+	private void keepReviewInput(ReviewDTO reviewDTO,
+			List<Integer> genreCategoryIds,
+			int reviewDraftId,
+			RedirectAttributes redirectAttributes) {
+		
+		// 사용자가 입력한 게시글 정보
+		ReviewDTO reviewInput = new ReviewDTO();
+		
+		reviewInput.setReviewTitle(reviewDTO.getReviewTitle());
+		reviewInput.setReviewContent(reviewDTO.getReviewContent());
+		reviewInput.setReviewRelated(reviewDTO.getReviewRelated());
+		reviewInput.setReviewPlatform(reviewDTO.getReviewPlatform());
+		reviewInput.setReviewRating(reviewDTO.getReviewRating());
+		
+		// 작성했던 게시글 정보 전달
+		redirectAttributes.addFlashAttribute("reviewInput", reviewInput);
+		
+		// 선택했던 장르 정보 전달
+		redirectAttributes.addFlashAttribute("selectedGenreIds",
+				genreCategoryIds != null ? genreCategoryIds : List.of());
+		
+		// 불러왔던 임시저장 글 번호 전달
+		redirectAttributes.addFlashAttribute("reviewDraftId", reviewDraftId);
+	}
+
 
 	// 3) 게시글 상세보기
 	@GetMapping("/review/{reviewId}")
@@ -211,10 +246,19 @@ public class ReviewController {
 		model.addAttribute("genres", genreCategoryService.getAllGenres());
 		model.addAttribute("likeCount", reviewService.getLikeCount(reviewId));
 		model.addAttribute("commentCount", countComments(commentService.getComments(reviewId, null)));
+		
+		// 수정 실패로 전달받은 입력값이 없으면 DB의 기존 게시글 정보 사용
+		if(!model.containsAttribute("reviewInput")) {
+			model.addAttribute("reviewInput", review);
+		}
+		
+		// 수정 실패로 전달받은 장르 정보가 없으면 DB의 기존 장르 정보 사용
 		// 장르 칩 모달에서 이미 선택돼있던 장르를 미리 체크 표시하기 위한 id 집합
-		model.addAttribute("selectedGenreIds", review.getGenreList().stream()
-				.map(GenreCategoryDTO::getGenreCategoryId)
-				.collect(Collectors.toSet()));
+		if(!model.containsAttribute("selectedGenreIds")) {
+			model.addAttribute("selectedGenreIds", review.getGenreList().stream()
+					.map(GenreCategoryDTO::getGenreCategoryId)
+					.collect(Collectors.toSet()));
+		}
 
 		// 금칙어 포함으로 수정이 막혀 되돌아온 경우 안내 문구 표시
 		if ("badword".equals(error)) {
@@ -241,6 +285,10 @@ public class ReviewController {
 		
 		if(errorMessage != null) {
 			redirectAttributes.addFlashAttribute("formError", errorMessage);
+			
+			// 수정 중이던 입력값 유지
+			keepReviewInput(reviewDTO, genreCategoryIds, 0, redirectAttributes);
+			
 			return "redirect:/review/"+reviewId+"/update";
 		}
 
@@ -250,6 +298,8 @@ public class ReviewController {
 			
 			// 이미지 검증 실패 시 게시글 수정 중단
 			if(savedFileName == null) {
+				keepReviewInput(reviewDTO, genreCategoryIds, 0, redirectAttributes);
+				
 				return "redirect:/review/"+reviewId+"/update?error=image";
 			}
 			
@@ -260,6 +310,9 @@ public class ReviewController {
 		try {
 			reviewService.update(reviewDTO, genreCategoryIds, loginMember.getMemberId());
 		} catch (BadWordDetectedException e) {
+			// 금칙어 포함 시 수정 중이던 입력값 유지
+			keepReviewInput(reviewDTO, genreCategoryIds, 0, redirectAttributes);
+			
 			return "redirect:/review/" + reviewId + "/update?error=badword";
 		} catch (IllegalStateException e) {
 			return "redirect:/review/" + reviewId;
