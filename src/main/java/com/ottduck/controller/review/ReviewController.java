@@ -337,11 +337,14 @@ public class ReviewController {
 		private String content;
 	}
 
-	// 댓글 트리(대댓글의 대댓글 포함) 전체 개수를 재귀적으로 집계
+	// 목록과 같이 삭제된 댓글은 제외하고, 그 아래 남아 있는 답글은 계속 집계한다.
 	private int countComments(List<CommentDTO> comments) {
 		int count = 0;
 		for (CommentDTO c : comments) {
-			count += 1 + countComments(c.getReplies());
+			if (!c.isDeleted()) {
+				count++;
+			}
+			count += countComments(c.getReplies());
 		}
 		return count;
 	}

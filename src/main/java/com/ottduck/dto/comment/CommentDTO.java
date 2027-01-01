@@ -3,6 +3,8 @@ package com.ottduck.dto.comment;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -32,4 +34,9 @@ public class CommentDTO {
     private boolean best; // 좋아요 상위 3개(1개 이상) 안에 들면 true - 베스트 댓글로 표시
     @Builder.Default
     private List<CommentDTO> replies = List.of(); // 이 댓글에 달린 답글(대댓글의 대댓글도 재귀적으로 연결되는 트리 구조, 깊이 제한 없음)
+
+    @JsonIgnore
+    public boolean isDeleted() {
+        return "삭제".equals(commentDeleteStatus);
+    }
 }

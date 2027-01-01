@@ -14,8 +14,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ottduck.dto.comment.CommentCreateRequest;
 import com.ottduck.dto.comment.CommentDTO;
 import com.ottduck.dto.comment.CommentReportDTO;
+import com.ottduck.dto.comment.CommentUpdateRequest;
 import com.ottduck.dto.member.MemberDTO;
 import com.ottduck.exception.BadWordDetectedException;
 import com.ottduck.service.comment.CommentService;
@@ -46,18 +48,24 @@ public class CommentController {
     // 댓글/대댓글 등록 - parentId를 0보다 크게 보내면 대댓글로 등록됨
     @PostMapping("/{reviewId}/comments")
     public ResponseEntity<?> addComment(@PathVariable("reviewId") int reviewId,
-                                            @RequestBody CommentDTO commentDTO, HttpSession session) {
+                                        @RequestBody CommentCreateRequest request, HttpSession session) {
         MemberDTO loginMember = (MemberDTO) session.getAttribute("loginMember");
         if (loginMember == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        commentDTO.setReviewId(reviewId);
-        // 클라이언트가 보낸 memberId는 무시하고 세션의 로그인 정보로 강제 세팅(위변조 방지)
-        commentDTO.setMemberId(loginMember.getMemberId());
+        if (request.commentContent() == null || request.commentContent().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "댓글 내용을 입력해주세요."));
+        }
+        CommentDTO comment = CommentDTO.builder()
+                .reviewId(reviewId)
+                .memberId(loginMember.getMemberId())
+                .parentId(request.parentId() == null ? 0 : request.parentId())
+                .commentContent(request.commentContent().strip())
+                .build();
         try {
-            commentService.addComment(commentDTO);
+            commentService.addComment(comment);
             return ResponseEntity.status(HttpStatus.CREATED).build();
-        } catch (BadWordDetectedException e) {
+        } catch (BadWordDetectedException | IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
@@ -65,13 +73,16 @@ public class CommentController {
     // 댓글 수정 - 작성자 본인 여부는 CommentService에서 검증
     @PutMapping("/comments/{commentId}")
     public ResponseEntity<?> updateComment(@PathVariable("commentId") int commentId,
-                                               @RequestBody CommentDTO commentDTO, HttpSession session) {
+                                           @RequestBody CommentUpdateRequest request, HttpSession session) {
         MemberDTO loginMember = (MemberDTO) session.getAttribute("loginMember");
         if (loginMember == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
+        if (request.commentContent() == null || request.commentContent().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "댓글 내용을 입력해주세요."));
+        }
         try {
-            commentService.updateComment(commentId, commentDTO.getCommentContent(), loginMember.getMemberId());
+            commentService.updateComment(commentId, request.commentContent().strip(), loginMember.getMemberId());
             return ResponseEntity.ok().build();
         } catch (IllegalArgumentException e) {
             return ResponseEntity.notFound().build();

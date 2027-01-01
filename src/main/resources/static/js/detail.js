@@ -162,29 +162,34 @@ function deleteReview() {
     });
 }
 
-// ---- 댓글/대댓글 좋아요 토글: 서버에 등록/취소를 반영하고, 강조·카운트를 응답값으로 갱신 ----
-function toggleCommentLike(el) {
-  const unit = el.closest('.comment-item, .reply-item');
-  if (!unit) return;
-  const commentId = unit.dataset.commentId;
+// 베스트와 전체 댓글에 같은 댓글이 표시될 때도 요청은 한 번만 보낸다.
+const pendingCommentLikes = new Set();
 
-  csrfFetch(`/api/reviews/comments/${commentId}/like`, { method: 'POST' })
-    .then((res) => {
-      if (res.status === 401) {
-        alert('로그인 후 이용할 수 있어요.');
-        return null;
-      }
-      if (!res.ok) throw new Error('comment like failed');
-      return res.json();
-    })
-    .then((data) => {
-      if (!data) return;
-      el.classList.toggle('liked', data.liked);
-      el.textContent = `♥ 좋아요 ${data.likeCount}`;
-    })
-    .catch(() => {
-      alert('처리 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.');
+async function toggleCommentLike(el) {
+  const commentId = el.closest('[data-comment-id]')?.dataset.commentId;
+  if (!commentId || pendingCommentLikes.has(commentId)) return;
+
+  pendingCommentLikes.add(commentId);
+  try {
+    const res = await csrfFetch(`/api/reviews/comments/${commentId}/like`, { method: 'POST' });
+    if (res.status === 401) {
+      alert('로그인 후 이용할 수 있어요.');
+      return;
+    }
+    if (!res.ok) throw new Error('comment like failed');
+
+    const { liked, likeCount } = await res.json();
+    document.querySelectorAll('.comment-section .comment-like').forEach(btn => {
+      // 중첩된 답글은 가장 가까운 댓글 번호로 구분한다.
+      if (btn.closest('[data-comment-id]')?.dataset.commentId !== commentId) return;
+      btn.classList.toggle('liked', liked);
+      btn.textContent = `♥ 좋아요 ${likeCount}`;
     });
+  } catch {
+    alert('처리 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.');
+  } finally {
+    pendingCommentLikes.delete(commentId);
+  }
 }
 
 // ---- 전체 댓글/대댓글: "답글달기" 클릭 시 바로 아래에 답글 작성폼 열기/닫기 ----

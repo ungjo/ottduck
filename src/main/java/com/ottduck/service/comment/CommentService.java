@@ -54,7 +54,9 @@ public class CommentService {
      * @return 최상위 댓글 리스트(각 댓글에 replies가 트리 형태로 채워진 상태)
      */
     public List<CommentDTO> getComments(int reviewId, Integer viewerMemberId) {
-        List<CommentDTO> all = commentMapper.findByReviewId(reviewId, viewerMemberId);
+        List<CommentDTO> all = commentMapper.findByReviewId(reviewId, viewerMemberId).stream()
+                .map(this::forDisplay)
+                .toList();
 
         List<CommentDTO> topLevel = new ArrayList<>();
         Map<Integer, List<CommentDTO>> repliesByParent = new LinkedHashMap<>();
@@ -72,12 +74,26 @@ public class CommentService {
         }
 
         topLevel.stream()
-                .filter(c -> c.getLikeCount() > 0)
+                .filter(c -> !c.isDeleted() && c.getLikeCount() > 0)
                 .sorted(Comparator.comparingInt(CommentDTO::getLikeCount).reversed())
                 .limit(BEST_COMMENT_LIMIT)
                 .forEach(c -> c.setBest(true));
 
         return topLevel;
+    }
+
+    // 상세 화면과 목록 API가 같은 트리를 사용한다. 삭제된 노드는 답글 연결과 자리 표시에 필요한 값만 남긴다.
+    private CommentDTO forDisplay(CommentDTO comment) {
+        if (!comment.isDeleted()) {
+            return comment;
+        }
+        return CommentDTO.builder()
+                .commentId(comment.getCommentId())
+                .reviewId(comment.getReviewId())
+                .parentId(comment.getParentId())
+                .commentDeleteStatus(comment.getCommentDeleteStatus())
+                .commentCreatedAt(comment.getCommentCreatedAt())
+                .build();
     }
 
     /**
@@ -87,6 +103,12 @@ public class CommentService {
     public void addComment(CommentDTO commentDTO) {
         // 금칙어가 포함되어 있으면 등록 자체를 막음
         badWordService.validateContent(commentDTO.getCommentContent());
+        if (commentDTO.getParentId() != 0) {
+            CommentDTO parent = commentMapper.findById(commentDTO.getParentId());
+            if (parent == null || parent.isDeleted() || parent.getReviewId() != commentDTO.getReviewId()) {
+                throw new IllegalArgumentException("이 게시글에서 답글을 달 수 있는 댓글이 아닙니다.");
+            }
+        }
         commentMapper.insertComment(commentDTO);
 
         // 헤더 🔔 알림 패널에 "내 글 댓글 알림" 표시 (자기 글에 자기가 단 댓글은 알림 제외)
@@ -113,7 +135,7 @@ public class CommentService {
         if (comment.getMemberId() != requesterMemberId) {
             throw new IllegalStateException("수정 권한이 없습니다.");
         }
-        if ("삭제".equals(comment.getCommentDeleteStatus())) {
+        if (comment.isDeleted()) {
             throw new IllegalStateException("삭제된 댓글은 수정할 수 없습니다.");
         }
         // 금칙어가 포함되어 있으면 수정도 막음 (필터 우회 방지)
@@ -147,7 +169,7 @@ public class CommentService {
     @Transactional
     public LikeResult toggleLike(int commentId, int memberId) {
         CommentDTO comment = commentMapper.findById(commentId);
-        if (comment == null) {
+        if (comment == null || comment.isDeleted()) {
             throw new IllegalArgumentException("존재하지 않는 댓글입니다.");
         }
         boolean alreadyLiked = commentLikeMapper.existsLike(commentId, memberId) > 0;
