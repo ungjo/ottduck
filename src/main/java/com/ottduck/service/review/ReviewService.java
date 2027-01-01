@@ -39,6 +39,7 @@ public class ReviewService {
 	private static final int HIGHLIGHT_DURATION_DAYS = 7;    // 하이라이트 노출 기간(일)
 
 	private final ReviewMapper reviewMapper;
+	private final ReviewImageStorage imageStorage;
 	private final CommentMapper commentMapper;
 	// 좋아요, 북마크, 신고, 게시글 임시저장
 	private final ReviewLikeMapper reviewLikeMapper;
@@ -102,6 +103,7 @@ public class ReviewService {
 		badWordService.validateContent(reviewDTO.getReviewRelated());
 
 		// 1. 게시글 데이터 저장
+		reviewDTO.setReviewImg(imageStorage.save(reviewDTO.getImgFile()));
 		reviewMapper.write(reviewDTO);
 		
 		// 2. 장르를 선택했을 경우에만 매핑 테이블에 일괄 저장 진행
@@ -140,10 +142,7 @@ public class ReviewService {
 //	4) 게시글 수정 - 작성자 본인만 가능, 새 이미지 미첨부 시 기존 이미지 유지, 장르는 전체 삭제 후 재삽입
 	@Transactional
 	public void update(ReviewDTO reviewDTO, List<Integer> genreCategoryIds, int requesterMemberId) {
-		ReviewDTO existing = reviewMapper.findById(reviewDTO.getReviewId());
-		if (existing == null) {
-			throw new ReviewNotFoundException("존재하지 않는 게시글입니다. reviewId=" + reviewDTO.getReviewId());
-		}
+		ReviewDTO existing = requireForUpdate(reviewDTO.getReviewId());
 		if (existing.getMemberId() != requesterMemberId) {
 			throw new IllegalStateException("수정 권한이 없습니다.");
 		}
@@ -152,11 +151,13 @@ public class ReviewService {
 		badWordService.validateContent(reviewDTO.getReviewContent());
 		badWordService.validateContent(reviewDTO.getReviewRelated());
 
-		// 새 이미지를 첨부하지 않았으면 기존 이미지를 그대로 유지
-		if (reviewDTO.getReviewImg() == null) {
-			reviewDTO.setReviewImg(existing.getReviewImg());
-		}
+		// 폼에서 넘어온 파일명은 사용하지 않는다. 새 첨부가 없으면 기존 이미지를 유지한다.
+		String newImage = imageStorage.save(reviewDTO.getImgFile());
+		reviewDTO.setReviewImg(newImage == null ? existing.getReviewImg() : newImage);
 		reviewMapper.update(reviewDTO);
+		if (newImage != null) {
+			imageStorage.removeAfterCommit(existing.getReviewImg());
+		}
 
 		// 장르는 전체 삭제 후, 이번에 새로 선택한 장르만 다시 저장
 		reviewMapper.deleteReviewGenres(reviewDTO.getReviewId());
@@ -166,30 +167,45 @@ public class ReviewService {
 	}
 
 //	5) 게시글 삭제 - 작성자 본인만 가능 (하드 삭제, FK CASCADE로 댓글/좋아요/북마크/장르매핑까지 함께 삭제됨)
+	@Transactional
 	public void delete(int reviewId, int requesterMemberId) {
-		ReviewDTO existing = reviewMapper.findById(reviewId);
-		if (existing == null) {
-			throw new ReviewNotFoundException("존재하지 않는 게시글입니다. reviewId=" + reviewId);
-		}
+		ReviewDTO existing = requireForUpdate(reviewId);
 		if (existing.getMemberId() != requesterMemberId) {
 			throw new IllegalStateException("삭제 권한이 없습니다.");
 		}
-		reviewMapper.delete(reviewId);
+		deleteReview(existing);
 	}
 
-//	5-1) 게시글 삭제 - 관리자 전용, 작성자 본인 여부와 무관하게 삭제 가능 (신고 처리 화면의
-//	     AdminReportService.deleteReportedContent와 동일하게 하드 삭제만 수행, 소유권 체크 없음)
+	@Transactional
 	public void deleteByAdmin(int reviewId) {
-		ReviewDTO existing = reviewMapper.findById(reviewId);
-		if (existing == null) {
-			throw new ReviewNotFoundException("존재하지 않는 게시글입니다. reviewId=" + reviewId);
-		}
-		reviewMapper.delete(reviewId);
+		ReviewDTO existing = requireForUpdate(reviewId);
+		deleteReview(existing);
 		// 관리자에 의해 게시글이 삭제되었음을 작성자에게 헤더 🔔 알림으로 통보
 		notificationsService.notify(existing.getMemberId(), "게시글삭제",
 				"작성하신 게시글이 관리자에 의해 삭제되었습니다.", "admin_notice");
 	}
 
+	/** 신고 처리 알림은 AdminReportService에서 발송한다. 이미 지워진 글도 신고 처리는 가능하다. */
+	@Transactional
+	public void deleteReportedReview(int reviewId) {
+		ReviewDTO review = reviewMapper.findByIdForUpdate(reviewId);
+		if (review != null) {
+			deleteReview(review);
+		}
+	}
+
+	private ReviewDTO requireForUpdate(int reviewId) {
+		ReviewDTO existing = reviewMapper.findByIdForUpdate(reviewId);
+		if (existing == null) {
+			throw new ReviewNotFoundException("존재하지 않는 게시글입니다. reviewId=" + reviewId);
+		}
+		return existing;
+	}
+
+	private void deleteReview(ReviewDTO review) {
+		reviewMapper.delete(review.getReviewId());
+		imageStorage.removeAfterCommit(review.getReviewImg());
+	}
 
 //	마이페이지 - 내 글 탭(5개씩 페이징). page는 1부터 시작.
 	public List<ReviewDTO> getMyReviews(int memberId, int page) {

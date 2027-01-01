@@ -28,7 +28,9 @@
 }
 
 .author-name { font-weight:700; font-size:14px; }
-.author-sub { font-size:12px; color:var(--text-2); }
+.author-sub { display:flex; flex-wrap:wrap; gap:2px 12px; font-size:12px; color:var(--text-2); }
+.author-sub time { white-space:nowrap; }
+.review-edited { font-weight:600; }
 .owner-actions { display:flex; gap:8px; } /* 작성자 본인 / 관리자에게만 보이는 수정·삭제 버튼 묶음 (data-role-visible로 JS가 표시 제어) */
 
 /* ---------- 평균 별점 + 내 별점 매기기 ---------- */

@@ -1,19 +1,12 @@
 package com.ottduck.controller.review;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -25,15 +18,15 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.ottduck.dto.comment.CommentDTO;
 import com.ottduck.dto.GenreCategoryDTO;
 import com.ottduck.dto.member.MemberDTO;
 import com.ottduck.dto.review.ReviewDTO;
 import com.ottduck.exception.BadWordDetectedException;
+import com.ottduck.exception.InvalidReviewImageException;
 import com.ottduck.exception.ReviewNotFoundException;
-import com.ottduck.service.admin.BadWordService;
 import com.ottduck.service.comment.CommentService;
 import com.ottduck.service.GenreCategoryService;
 import com.ottduck.service.review.ReviewDraftService;
@@ -44,16 +37,6 @@ import jakarta.servlet.http.HttpSession;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 
-import java.io.InputStream;
-import java.util.Iterator;
-import java.util.Locale;
-
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
-
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
 @Controller
 @RequiredArgsConstructor
 public class ReviewController {
@@ -62,11 +45,6 @@ public class ReviewController {
 	private final ReviewService reviewService;
 	private final CommentService commentService;
 	private final ReviewDraftService reviewDraftService;
-	private final BadWordService badWordService;
-	
-	// application.properties의 ottduck.upload.path값을 가져옴
-	@Value("${ottduck.upload.path}")
-	private String uploadPath;
 
 	// 1) 작성 폼으로 이동
 	@GetMapping("/review/write")
@@ -95,7 +73,7 @@ public class ReviewController {
 	public String write(ReviewDTO reviewDTO, HttpSession session,
 			@RequestParam(value="genreCategoryIds", required=false) List<Integer> genreCategoryIds, 
 			@RequestParam(value="reviewDraftId", defaultValue="0") int reviewDraftId, 
-			RedirectAttributes redirectAttributes) throws IOException {
+			RedirectAttributes redirectAttributes) {
 		
 		// 로그인 여부 확인
 		if(session.getAttribute("loginMember") == null) {
@@ -121,34 +99,14 @@ public class ReviewController {
 		}
 		
 		try {
-			// 금칙어 포함 여부를 파일 저장 전에 먼저 검사해서 불필요한 업로드를 막음 (제목/본문/관련 작품 모두 검사)
-			badWordService.validateContent(reviewDTO.getReviewTitle());
-			badWordService.validateContent(reviewDTO.getReviewContent());
-			badWordService.validateContent(reviewDTO.getReviewRelated());
-		} catch (BadWordDetectedException e) {
-			// 금칙어 포함 시 작성 중이던 입력값 유지
+			reviewService.write(reviewDTO, genreCategoryIds);
+		} catch (InvalidReviewImageException e) {
 			keepReviewInput(reviewDTO, genreCategoryIds, reviewDraftId, redirectAttributes);
-			
-			// 글쓰기 폼으로 되돌아가서 안내 문구를 보여줌
+			return "redirect:/review/write?error=image";
+		} catch (BadWordDetectedException e) {
+			keepReviewInput(reviewDTO, genreCategoryIds, reviewDraftId, redirectAttributes);
 			return "redirect:/review/write?error=badword";
 		}
-
-		if(reviewDTO.getImgFile() != null && !reviewDTO.getImgFile().isEmpty()) {
-			// 파일 저장 후 DB에 저장할 파일명을 reviewDTO에 세팅
-			String savedFileName = saveFile(reviewDTO.getImgFile());
-			
-			// 이미지 검증 실패 시 작성 중이던 입력값 유지
-			if(savedFileName == null) {
-				keepReviewInput(reviewDTO, genreCategoryIds, reviewDraftId, redirectAttributes);
-				
-				return "redirect:/review/write?error=image";
-			}
-			
-			reviewDTO.setReviewImg(savedFileName);
-		}
-
-		// 게시글 저장
-		reviewService.write(reviewDTO, genreCategoryIds);
 
 		// 게시글 등록 성공 시 로그인한 회원의 임시저장 글만 자동 삭제
 		if(reviewDraftId > 0) {
@@ -273,7 +231,7 @@ public class ReviewController {
 	// 5) 게시글 수정 처리 - 작성자 본인만 가능 (검증은 ReviewService에서)
 	@PostMapping("/review/{reviewId}/update")
 	public String update(@PathVariable("reviewId") int reviewId, ReviewDTO reviewDTO, HttpSession session,
-			@RequestParam(value="genreCategoryIds", required=false) List<Integer> genreCategoryIds, RedirectAttributes redirectAttributes) throws IOException {
+			@RequestParam(value="genreCategoryIds", required=false) List<Integer> genreCategoryIds, RedirectAttributes redirectAttributes) {
 		MemberDTO loginMember = (MemberDTO) session.getAttribute("loginMember");
 		if (loginMember == null) {
 			return "redirect:/login";
@@ -292,23 +250,11 @@ public class ReviewController {
 			return "redirect:/review/"+reviewId+"/update";
 		}
 
-		if (reviewDTO.getImgFile() != null && !reviewDTO.getImgFile().isEmpty()) {
-			// 새 이미지를 첨부한 경우에만 저장하고 교체 (미첨부 시 ReviewService에서 기존 이미지 유지)
-			String savedFileName = saveFile(reviewDTO.getImgFile());
-			
-			// 이미지 검증 실패 시 게시글 수정 중단
-			if(savedFileName == null) {
-				keepReviewInput(reviewDTO, genreCategoryIds, 0, redirectAttributes);
-				
-				return "redirect:/review/"+reviewId+"/update?error=image";
-			}
-			
-			reviewDTO.setReviewImg(savedFileName);
-			
-		}
-
 		try {
 			reviewService.update(reviewDTO, genreCategoryIds, loginMember.getMemberId());
+		} catch (InvalidReviewImageException e) {
+			keepReviewInput(reviewDTO, genreCategoryIds, 0, redirectAttributes);
+			return "redirect:/review/" + reviewId + "/update?error=image";
 		} catch (BadWordDetectedException e) {
 			// 금칙어 포함 시 수정 중이던 입력값 유지
 			keepReviewInput(reviewDTO, genreCategoryIds, 0, redirectAttributes);
@@ -412,90 +358,4 @@ public class ReviewController {
 		return viewedReviewIds.add(reviewId);	// 중복된 값이 들어오면 false 반환, 새로운 값이 들어와서 추가되면 true 반환
 	}
 
-	// 업로드 이미지의 확장자와 실제 파일 내용 검증
-	private boolean isValidImage(MultipartFile file) {
-		String originalName = file.getOriginalFilename();
-		
-		// 파일이 없는 경우
-		if(originalName == null || originalName.isBlank()) {
-			return false;
-		}
-		
-		// 확장자가 없는 경우
-		int dotIndex = originalName.lastIndexOf(".");
-		if (dotIndex <= 0) {
-			return false;
-		}
-		
-		// 확장자를 추출하고 소문자로 변환
-		String ext = originalName.substring(dotIndex + 1).toLowerCase(Locale.ROOT);
-		
-		// 허용된 확장자인지 확인
-		if(!Set.of("jpg", "jpeg", "png").contains(ext)) {
-			return false;
-		}
-		
-		// 실제 파일 내용이 해당 이미지 형식인지 확인
-		try(InputStream input = file.getInputStream();
-				ImageInputStream imageInput = ImageIO.createImageInputStream(input)){
-			
-			if(imageInput == null) {
-				return false;
-			}
-			
-			Iterator<ImageReader> readers = ImageIO.getImageReadersBySuffix(ext);
-			
-			if(!readers.hasNext()) {
-				return false;
-			}
-			
-			ImageReader reader = readers.next();
-			
-			try {
-				reader.setInput(imageInput);
-				
-				// 과도하게 큰 이미지로 인한 메모리 사용 방지
-				long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
-				
-				if(pixels > 16_000_000L) {
-					return false;
-				}
-				
-				return reader.read(0) != null;
-			}finally {
-				reader.dispose();
-			}
-		}catch(IOException e) {
-			return false;
-		}
-	}
-	
-//	----- 파일 저장 메서드 -----
-//	반환값 : DB에 저장할 새 파일명(UUID기반)
-	private String saveFile(MultipartFile file) throws IOException{
-		
-		// 이미지 검증 실패 시 파일 저장 중단
-		if(!isValidImage(file)) {
-			return null;
-		}
-		
-//		(1) 원본 파일명에서 확장자 추출
-//		getOriginalFilename() : 사용자 PC에서 원본 파일명을 반환
-//					ex) "pizza.jpg"
-//		lastIndexOf(".") : 마지막 점(.) 위치 찾기
-//		substring(점위치) : 점 포함 이후 문자열 추출 -> ".jpg"
-		String originalName = file.getOriginalFilename();
-		String ext = originalName.substring(originalName.lastIndexOf("."));
-		String savedName = UUID.randomUUID().toString() + ext;
-		
-		File uploadDir = new File(uploadPath);
-		if(!uploadDir.exists()) {
-			uploadDir.mkdirs();
-		}
-		
-		Path savePath = Paths.get(uploadPath + savedName);
-		Files.copy(file.getInputStream(), savePath);
-		
-		return savedName;
-	}
 }

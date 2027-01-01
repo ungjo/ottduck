@@ -20,6 +20,12 @@ public interface ReviewMapper {
 	// 게시글 상세 조회 (작성자 이름/프로필이미지/등급 join)
 	ReviewDTO findById(@Param("reviewId") int reviewId);
 
+	ReviewDTO findByIdForUpdate(@Param("reviewId") int reviewId);
+
+	List<String> findImagesByMemberForUpdate(@Param("memberId") int memberId);
+
+	boolean isImageInUse(@Param("name") String name);
+
 	// 게시글 상세 - 선택된 장르 태그 목록 조회
 	List<GenreCategoryDTO> findGenresByReviewId(@Param("reviewId") int reviewId);
 

@@ -507,24 +507,6 @@ function initHeaderSearch() {
     });
 }
 
-function initReviewListSort() {
-    const buttons = document.querySelectorAll('.sort-group button[data-sort]');
-    if (!buttons.length) return;
-
-    const searchParams = new URLSearchParams(location.search);
-    const currentSort = searchParams.get('sort') || 'latest';
-
-    buttons.forEach((button) => {
-        button.classList.toggle('active', button.dataset.sort === currentSort);
-        button.addEventListener('click', () => {
-            if (button.dataset.sort === currentSort) return;
-            searchParams.set('sort', button.dataset.sort);
-            searchParams.delete('page');
-            location.search = searchParams.toString();
-        });
-    });
-}
-
 // ==========================================================================
 // DOM 로드 완료 후, 위에서 정의한 모든 초기화 함수를 순서대로 실행
 // ==========================================================================
@@ -532,7 +514,6 @@ document.addEventListener("DOMContentLoaded", () => {
     initDropdowns();
     initHeroSlider();
     initCategoryNav();
-    initReviewListSort();
     initHeaderSearch();
 
     // 오버레이 3종 (퀴즈 / 채팅방 / 알림) 초기화

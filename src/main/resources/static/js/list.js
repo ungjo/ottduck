@@ -9,7 +9,7 @@ const sortButtons = document.querySelectorAll('.sort-group button, .sort-group a
 // ===== 페이지 로드 시 현재 URL의 sort 값에 맞춰 active 클래스 부여 =====
 function applyActiveSortFromUrl() {
     const params = new URLSearchParams(window.location.search);
-    const currentSort = params.get('sort'); // 없으면 null
+    const currentSort = params.get('sort') || 'latest';
 
     sortButtons.forEach(btn => {
         const btnSort = btn.dataset.sort || (btn.classList.contains('highlight') ? 'highlight' : null);
@@ -58,11 +58,31 @@ const genreModal = document.getElementById('genreModalBackdrop');   // 모달창
 const genreGrid = document.getElementById('genreGrid');             // 장르 칩 그리드
 const genreSkipBtn = document.getElementById('genreSkipBtn');       // 취소 버튼
 const genreDoneBtn = document.getElementById('genreDoneBtn');       // 저장 버튼
-let selectedListGenres = [];	// 파일 상단에 변수 선언 추가
+const listParams = new URLSearchParams(window.location.search);
+const searchKeyword = document.getElementById('searchKeyword');
+const searchPeriod = document.getElementById('searchPeriod');
+const genreChips = Array.from(genreGrid.querySelectorAll('.genre-chip'));
+
+// 새로고침, 정렬, 페이지 이동 뒤에도 적용된 조건을 입력란과 모달에 복원한다.
+searchKeyword.value = listParams.get('keyword') ?? '';
+const period = listParams.get('period');
+searchPeriod.value = Array.from(searchPeriod.options).some(option => option.value === period)
+    ? period : 'all';
+const requestedGenres = new Set(listParams.getAll('genreCategoryIds'));
+let selectedListGenres = genreChips.map(chip => chip.dataset.genreId)
+    .filter(id => requestedGenres.has(id)).slice(0, MAX_GENRE_SELECT);
+
+function restoreGenreSelection() {
+    genreChips.forEach(chip => {
+        chip.classList.toggle('selected', selectedListGenres.includes(chip.dataset.genreId));
+    });
+}
+restoreGenreSelection();
 
 // 1. 장르 선택 모달 열기
 if (tasteBtn && genreModal) {
     tasteBtn.addEventListener('click', () => {
+        restoreGenreSelection();
         genreModal.classList.add('open');
     });
 }
@@ -74,80 +94,33 @@ if (genreSkipBtn && genreModal) {
     });
 }
 
-// 3. 장르 칩 클릭 이벤트 핸들러 (최대 3개 제한 핵심 로직)
-if (genreGrid) {
-    const genreChips = genreGrid.querySelectorAll('.genre-chip');
-
-    genreChips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-            const selectedCount = genreGrid.querySelectorAll('.genre-chip.selected').length;
-
-            if (!chip.classList.contains('selected') && selectedCount >= MAX_GENRE_SELECT) {
-                alert(`관심 장르는 최대 ${MAX_GENRE_SELECT}개까지만 선택할 수 있어요.`);
-                return;
-            }
-
-            chip.classList.toggle('selected');
-        });
-    });
-}
-
-// 4. 저장 완료 버튼 클릭 시 처리
-if (genreDoneBtn && genreModal) {
-    genreDoneBtn.addEventListener('click', () => {
-        const selectedChips = genreGrid.querySelectorAll('.genre-chip.selected');
-        const selectedGenres = [];
-
-        selectedChips.forEach(chip => {
-            selectedGenres.push({
-                id: chip.getAttribute('data-genre-id'),
-                name: chip.querySelector('span').textContent.trim()
-            });
-        });
-
-        const form = document.getElementById('reviewForm');
-        if (form) {
-            form.querySelectorAll('input[name="genreCategoryIds"]').forEach(el => el.remove());
-
-            selectedGenres.forEach(genre => {
-                const hiddenInput = document.createElement('input');
-                hiddenInput.type = 'hidden';
-                hiddenInput.name = 'genreCategoryIds';
-                hiddenInput.value = genre.id;
-                form.appendChild(hiddenInput);
-            });
-        } else {
-            // 목록 페이지(상세검색)에는 reviewForm이 없으므로,이 else 분기에서 선택한 장르 id를 selectedListGenres 배열에 저장
-            // 목록 페이지(상세검색) : 검색 조건 배열에 저장
-            selectedListGenres = selectedGenres.map(g => g.id);
+genreChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+        const selectedCount = genreGrid.querySelectorAll('.genre-chip.selected').length;
+        if (!chip.classList.contains('selected') && selectedCount >= MAX_GENRE_SELECT) {
+            alert(`관심 장르는 최대 ${MAX_GENRE_SELECT}개까지만 선택할 수 있어요.`);
+            return;
         }
+        chip.classList.toggle('selected');
+    });
+});
 
-        genreModal.classList.remove('open');
+// 저장을 눌렀을 때만 선택을 확정한다.
+genreDoneBtn.addEventListener('click', () => {
+    selectedListGenres = genreChips.filter(chip => chip.classList.contains('selected'))
+        .map(chip => chip.dataset.genreId);
+    genreModal.classList.remove('open');
+});
+
+function applyListSearch() {
+    goToFilteredList({
+        keyword: searchKeyword.value.trim(),
+        period: searchPeriod.value,
+        genreCategoryIds: selectedListGenres
     });
 }
-
-// ===== "검색 적용" 버튼: 키워드 + 기간 + 장르를 모두 모아 검색 요청 =====
-const applySearchBtn = document.getElementById('applySearchBtn');
-if (applySearchBtn) {
-    applySearchBtn.addEventListener('click', () => {
-        const keyword = document.getElementById('searchKeyword').value.trim();
-        const period = document.getElementById('searchPeriod').value;
-
-        // [수정] genres -> genreCategoryIds : ReviewListSearchDTO 필드명과 일치시킴 (파라미터명 불일치로 서버 바인딩 안 되던 문제)
-        goToFilteredList({ keyword, period, genreCategoryIds: selectedListGenres });
-    });
-}
-
-const searchForm = document.getElementById('searchForm');
-if (searchForm) {
-    searchForm.addEventListener('submit', () => {
-        const keyword = document.getElementById('searchKeyword').value.trim();
-        const period = document.getElementById('searchPeriod') ? document.getElementById('searchPeriod').value : 'all';
-
-        // [수정] genres -> genreCategoryIds : ReviewListSearchDTO 필드명과 일치시킴 (파라미터명 불일치로 서버 바인딩 안 되던 문제)
-        goToFilteredList({ keyword, period, genreCategoryIds: selectedListGenres });
-    });
-}
+document.getElementById('applySearchBtn').addEventListener('click', applyListSearch);
+document.getElementById('searchForm').addEventListener('submit', applyListSearch);
 
 // ===== 공통: 현재 정렬/검색 조건을 쿼리 파라미터로 만들어 목록 페이지 재요청 =====
 function goToFilteredList(overrides = {}) {

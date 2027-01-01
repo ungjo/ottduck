@@ -13,6 +13,7 @@ import com.ottduck.mapper.member.MemberMappingMapper;
 import com.ottduck.mapper.member.MemberSocialMapper;
 import com.ottduck.mapper.review.ReviewLikeMapper;
 import com.ottduck.mapper.review.ReviewMapper;
+import com.ottduck.service.review.ReviewImageStorage;
 import com.ottduck.mapper.admin.WarningMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class MemberService {
     private final MemberMappingMapper preferenceMappingMapper;
     private final MemberSocialMapper memberSocialMapper;
     private final ReviewMapper reviewMapper;
+    private final ReviewImageStorage reviewImageStorage;
     private final ReviewLikeMapper reviewLikeMapper;
     private final WarningMapper warningMapper;
 
@@ -273,6 +275,9 @@ public class MemberService {
     public void approveWithdraw(int memberId) {
         MemberDTO member = memberMapper.findById(memberId);
         memberMapper.insertWithdrawalLog(memberId, member.getMemberName());
+        // FK 연쇄 삭제 전에 정리할 리뷰 이미지만 수집한다.
+        List<String> reviewImages = reviewMapper.findImagesByMemberForUpdate(memberId);
         memberMapper.deleteMemberPermanently(memberId);
+        reviewImages.stream().distinct().forEach(reviewImageStorage::removeAfterCommit);
     }
 }

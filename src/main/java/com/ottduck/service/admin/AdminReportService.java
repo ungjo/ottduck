@@ -18,11 +18,11 @@ import com.ottduck.mapper.comment.CommentMapper;
 import com.ottduck.mapper.comment.CommentReportMapper;
 import com.ottduck.mapper.qna.QnaCommentReportMapper;
 import com.ottduck.mapper.qna.QnaReportMapper;
-import com.ottduck.mapper.review.ReviewMapper;
 import com.ottduck.mapper.review.ReviewReportMapper;
 import com.ottduck.mapper.qna.QnaCommentMapper;
 import com.ottduck.mapper.qna.QnaMapper;
 import com.ottduck.service.notification.NotificationsService;
+import com.ottduck.service.review.ReviewService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -42,9 +42,7 @@ public class AdminReportService {
     private final QnaReportMapper qnaReportMapper;
     private final QnaCommentReportMapper qnaCommentReportMapper;
 
-    // "삭제" 액션 - 신고된 원본 콘텐츠 자체를 지우기 위해, 소유권 체크가 있는 도메인 서비스를 거치지 않고
-    // 위의 *ReportMapper들과 동일하게 raw mapper를 직접 사용한다.
-    private final ReviewMapper reviewMapper;
+    private final ReviewService reviewService;
     private final CommentMapper commentMapper;
     private final QnaMapper qnaMapper;
     private final QnaCommentMapper qnaCommentMapper;
@@ -155,7 +153,7 @@ public class AdminReportService {
     public void deleteReportedContent(String reportType, int reportId, int targetId) {
         switch (reportType) {
             case "REVIEW" -> {
-                reviewMapper.delete(targetId);
+                reviewService.deleteReportedReview(targetId);
                 reviewReportMapper.updateReviewReportStatus(reportId, STATUS_DONE);
             }
             case "COMMENT" -> {

@@ -58,7 +58,13 @@
               <span class="badge badge-user" th:case="*" th:text="${review.memberGrade}">시청자</span>
             </span>
           </div>
-          <div class="author-sub" th:text="|${#temporals.format(review.reviewCreatedAt, 'yyyy-MM-dd HH:mm')} 작성|">2026-06-30 14:22 작성</div>
+          <div class="author-sub">
+            <time th:datetime="${review.reviewCreatedAt}"
+                  th:text="|${#temporals.format(review.reviewCreatedAt, 'yyyy-MM-dd HH:mm')} 작성|"></time>
+            <time class="review-edited" th:if="${review.reviewUpdatedAt != null}"
+                  th:datetime="${review.reviewUpdatedAt}"
+                  th:text="|${#temporals.format(review.reviewUpdatedAt, 'yyyy-MM-dd HH:mm')} 수정됨|"></time>
+          </div>
         </div>
       </div>
       
